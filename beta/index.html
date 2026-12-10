@@ -178,7 +178,7 @@ details.it:has(.t em:empty) .arw{visibility:hidden}
 .splash{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#66716b;font-size:14px}
 .splash img{width:110px;height:auto;animation:lgpulse 1.1s ease-in-out infinite alternate}
 
-.logo-ov{position:fixed;left:0;top:0;right:0;bottom:0;background:var(--bg);z-index:50;transition:opacity .4s}
+.logo-ov{position:fixed;left:0;top:0;right:0;bottom:0;background:var(--bg);z-index:50;transition:opacity .3s}
 .logo-ov.out{opacity:0;pointer-events:none}
 .logo-ov .splash{min-height:100vh}
 @keyframes lgpulse{from{opacity:.5;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
@@ -229,6 +229,7 @@ var google = { script: {
 var SAVED = lsGet('day:' + (WANT || 'today'));
 if (SAVED && SAVED.nav && !WANT && SAVED.nav.today !== TODAY) SAVED = null;   // 어제 기억해 둔 '오늘'은 쓰지 않음
 var P = SAVED ? SAVED : { shell: true, want: WANT };
+var SPLASH = (document.querySelector('#app .splash') || {}).outerHTML || '';
 var D = P.shell ? null : P.data, N = P.shell ? null : P.nav;
 var cache = {}; if (D) cache[D.date] = P;
 var WD = ['일','월','화','수','목','금','토'];
@@ -327,6 +328,18 @@ function render(){
 document.querySelectorAll('.sheet').forEach(function(s){s.onclick=function(e){if(e.target===s||e.target.hasAttribute('data-x'))s.classList.remove('on');};});
 if (D) render(); else loadFirst();
 /* 기억해 둔 내용으로 먼저 그렸으면, 새 자료를 받아 달라졌을 때만 다시 그림 */
+/* 기억해 둔 앞뒤 날도 먼저 꺼내 둠 → 첫 스와이프부터 바로 넘어감 (새 자료가 오면 바꿔 끼움) */
+var STALE = {};
+if (SAVED && SAVED.nav) [SAVED.nav.prev, SAVED.nav.next].forEach(function(n){ var x = n && lsGet('day:'+n); if (x && x.data && !cache[n]) { cache[n] = x; STALE[n] = 1; } });
+function fresh(p){
+  if (!p || !p.data) return;
+  var k = p.data.date, was = STALE[k], old = cache[k];
+  cache[k] = p; delete STALE[k];
+  if (was && D && D.date === k && JSON.stringify(old) !== JSON.stringify(p)) { P=p; D=p.data; N=p.nav; render(); }
+}
+/* 다시 열 때도 학교 로고를 잠깐(0.3초) 보여 준 뒤 흐리게 사라짐 */
+(function(){ if(!SAVED) return; var sp=document.createElement('div'); sp.className='logo-ov'; sp.innerHTML=SPLASH; document.body.appendChild(sp);
+  setTimeout(function(){ sp.classList.add('out'); setTimeout(function(){ if(sp.parentNode) sp.parentNode.removeChild(sp); },350); },300); })();
 if (SAVED) google.script.run.withSuccessHandler(function(p){
   if (!p || !p.data || !D || D.date !== SAVED.data.date) return;
   cache[p.data.date] = p;
@@ -376,13 +389,13 @@ function go(name, dir){
 var around = {};
 function prefetch(){
   [N.prev, N.next].forEach(function(n){
-    if(n && !cache[n]) google.script.run.withSuccessHandler(function(p){ cache[p.data.date]=p; }).getDay(n);
+    if(n && (!cache[n] || STALE[n])) google.script.run.withSuccessHandler(fresh).getDay(n);
   });
   // 앞뒤 2주치와 이번 달 월중 행사를 한 번에 미리 받아 두기 (달력·월중 행사를 빠르게)
   var ym = D.date.slice(0,7);
   if(around[ym]) return; around[ym] = 1;
   google.script.run.withSuccessHandler(function(r){
-    Object.keys(r.days).forEach(function(k){ if(!cache[k]) cache[k]=r.days[k]; });
+    Object.keys(r.days).forEach(function(k){ lsSet('day:'+k, r.days[k]); if(!cache[k] || STALE[k]) fresh(r.days[k]); });
     if(r.month && !mcache[r.month.ym]) mcache[r.month.ym]=r.month;
   }).getAround(D.date);
 }
