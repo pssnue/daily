@@ -217,7 +217,8 @@ var google = { script: {
     ['getDay','getAround','getMonth'].forEach(function(fn){
       r[fn] = function(arg){
         apiCall(fn, arg).then(function(j){
-          if(fn==='getDay'){ lsSet('day:'+(arg||'today'), j); if(j && j.data) lsSet('day:'+j.data.date, j); }
+          if(fn==='getDay'){ lsSet('day:'+(arg||'today'), j); if(j && j.data){ lsSet('day:'+j.data.date, j); FETCHED[j.data.date]=Date.now(); } }
+          if(fn==='getAround' && j && j.days) Object.keys(j.days).forEach(function(k){ FETCHED[k]=Date.now(); });
           if(ok) ok(j);
         }, function(e){ if(bad) bad(e); });
       };
@@ -226,6 +227,7 @@ var google = { script: {
   })(null, null),
   history: { replace: function(a, st){ try{ var d = st && st.d; history.replaceState(null, '', location.pathname + (d ? '?d=' + d : '') + (QS.theme ? (d?'&':'?') + 'theme=' + QS.theme : '')); }catch(e){} } }
 } };
+var FETCHED = {};   // 날짜별로 서버에서 마지막으로 받아 온 시각
 var SAVED = lsGet('day:' + (WANT || 'today'));
 if (SAVED && SAVED.nav && !WANT && SAVED.nav.today !== TODAY) SAVED = null;   // 어제 기억해 둔 '오늘'은 쓰지 않음
 var P = SAVED ? SAVED : { shell: true, want: WANT };
@@ -331,11 +333,24 @@ if (D) render(); else loadFirst();
 /* 기억해 둔 앞뒤 날도 먼저 꺼내 둠 → 첫 스와이프부터 바로 넘어감 (새 자료가 오면 바꿔 끼움) */
 var STALE = {};
 if (SAVED && SAVED.nav) [SAVED.nav.prev, SAVED.nav.next].forEach(function(n){ var x = n && lsGet('day:'+n); if (x && x.data && !cache[n]) { cache[n] = x; STALE[n] = 1; } });
+/* 저장본으로 보여 준 날은 뒤에서 새로 확인 (20초 안에 확인한 날은 건너뜀) */
+function revalidate(name){
+  if (!name || Date.now() - (FETCHED[name] || 0) < 20000) return;
+  FETCHED[name] = Date.now();
+  google.script.run.withSuccessHandler(fresh).getDay(name);
+}
+/* 다른 앱에 갔다가 화면으로 돌아오면 지금 보는 날과 앞뒤 날을 새로 확인 */
+var hiddenAt = 0;
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (hiddenAt && Date.now() - hiddenAt > 15000 && D) { FETCHED = {}; revalidate(D.date); if (N) { revalidate(N.prev); revalidate(N.next); } }
+});
+window.addEventListener('pageshow', function(e){ if (e.persisted && D) { FETCHED = {}; revalidate(D.date); } });
 function fresh(p){
   if (!p || !p.data) return;
   var k = p.data.date, was = STALE[k], old = cache[k];
   cache[k] = p; delete STALE[k];
-  if (was && D && D.date === k && JSON.stringify(old) !== JSON.stringify(p)) { P=p; D=p.data; N=p.nav; render(); }
+  if (D && D.date === k && old && JSON.stringify(old) !== JSON.stringify(p)) { P=p; D=p.data; N=p.nav; render(); }   // 보고 있는 날이 바뀌었으면 다시 그림
 }
 /* 다시 열 때도 학교 로고를 잠깐(0.3초) 보여 준 뒤 흐리게 사라짐 */
 (function(){ if(!SAVED) return; var sp=document.createElement('div'); sp.className='logo-ov'; sp.innerHTML=SPLASH; document.body.appendChild(sp);
@@ -378,9 +393,9 @@ function go(name, dir){
     want=null; busy=false; prefetch();
   }
   busy=true;
-  if(cache[name]) return show(cache[name]);
+  if(cache[name]){ show(cache[name]); revalidate(name); return; }
   var ks=Object.keys(cache).sort(), lo=ks.filter(function(k){return k<=name;}).pop();
-  if(lo && cache[lo].nav.next && cache[lo].nav.next>name) return show(cache[lo]);   // 주말 등 탭 없는 날
+  if(lo && cache[lo].nav.next && cache[lo].nav.next>name){ show(cache[lo]); revalidate(lo); return; }   // 주말 등 탭 없는 날
   app.style.opacity='.4';
   google.script.run.withSuccessHandler(show)
     .withFailureHandler(function(){ busy=false; app.style.opacity='1'; }).getDay(name);
@@ -395,7 +410,7 @@ function prefetch(){
   var ym = D.date.slice(0,7);
   if(around[ym]) return; around[ym] = 1;
   google.script.run.withSuccessHandler(function(r){
-    Object.keys(r.days).forEach(function(k){ lsSet('day:'+k, r.days[k]); if(!cache[k] || STALE[k]) fresh(r.days[k]); });
+    Object.keys(r.days).forEach(function(k){ lsSet('day:'+k, r.days[k]); fresh(r.days[k]); });
     if(r.month && !mcache[r.month.ym]) mcache[r.month.ym]=r.month;
   }).getAround(D.date);
 }
