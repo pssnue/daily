@@ -13,9 +13,9 @@ iframe{width:360px;height:720px;border:0;border-radius:18px;box-shadow:0 2px 12p
 <p>같은 날(12.9. 샘플)을 테마만 바꿔 나란히 보여 줍니다. 휴대폰에서는 옆으로 밀어 보세요. 각 화면은 실제처럼 눌러 볼 수 있습니다.</p>
 <div class="g" id="g"></div>
 <script>
-var T=[['','기본','지금 쓰는 녹색'],['C','C 남색','차분한 학교 느낌'],['D','D 흰 머리 띠','밝고 깔끔, 녹색 포인트'],['E','E 먹색','진회색 + 주황 시간'],['F','F 하늘색','가볍고 시원함'],['G','G 벽돌','따뜻한 베이지'],['H','H 어두운 화면','밤에 눈부심 적게']];
+var T=[['C','C 남색 (기본)','12.11 선택'],['0','예전 녹색','2026 화면'],['D','D 흰 머리 띠','밝고 깔끔, 녹색 포인트'],['E','E 먹색','진회색 + 주황 시간'],['F','F 하늘색','가볍고 시원함'],['G','G 벽돌','따뜻한 베이지'],['H','H 어두운 화면','밤에 눈부심 적게']];
 var g=document.getElementById('g');
 T.forEach(function(t){ var d=document.createElement('div'); d.className='c';
-  d.innerHTML='<b>'+t[1]+' <small>'+t[2]+'</small></b><iframe loading="lazy" src="./?v=7&d=2026-12-09'+(t[0]?'&theme='+t[0]:'')+'"></iframe>'; g.appendChild(d); });
+  d.innerHTML='<b>'+t[1]+' <small>'+t[2]+'</small></b><iframe loading="lazy" src="./?v=9&d=2026-12-09'+(t[0]?'&theme='+t[0]:'')+'"></iframe>'; g.appendChild(d); });
 </script>
 </body></html>

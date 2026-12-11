@@ -6,7 +6,7 @@
 <title>일일업무 계획 · 서울교대부설초</title>
 <meta property="og:title" content="일일업무 계획 · 서울교대부설초">
 <meta property="og:description" content="오늘의 주요 안내·다가오는 일정·봉사 명단">
-<meta name="theme-color" content="#1d5c4a">
+<meta name="theme-color" content="#1f3a5f">
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
 <style>
@@ -230,7 +230,18 @@ details.it,details.it summary{outline:none;-webkit-tap-highlight-color:transpare
 var API = 'https://script.google.com/macros/s/AKfycbxdxjjYM6Y1X4hhN-Yq82pnBL0nRox136keJcrcFd8KSTVWmBDmY4B8RhvMd04kEpFCMw/exec';
 var QS = (function(){ var o={}; location.search.replace(/^\?/,'').split('&').forEach(function(kv){ if(!kv) return; var i=kv.indexOf('='); o[decodeURIComponent(i<0?kv:kv.slice(0,i))]=decodeURIComponent(i<0?'':kv.slice(i+1)); }); return o; })();
 var WANT = /^\d{4}-\d{2}-\d{2}$/.test(QS.d||'') ? QS.d : '';
-(function(){ var th=String(QS.theme||'').replace(/[^A-Za-z0-9]/g,''); if(th) document.body.className='th'+th; })();
+/* 기본 테마 C(남색), 휴대폰이 다크 모드면 H. ?theme=X 로 직접 고르면 그 테마 고정 (?theme=0 은 예전 녹색) */
+(function(){
+  var pick=String(QS.theme||'').replace(/[^A-Za-z0-9]/g,''), meta=document.querySelector('meta[name="theme-color"]');
+  var mq=null; try{ mq=window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)'); }catch(e){}
+  function apply(){
+    var th = pick || ((mq && mq.matches) ? 'H' : 'C');
+    document.body.className = (th==='0') ? '' : 'th'+th;
+    if(meta) meta.setAttribute('content', th==='H' ? '#121614' : th==='0' ? '#1d5c4a' : (getComputedStyle(document.body).getPropertyValue('--hdr').trim() || '#1f3a5f'));
+  }
+  apply();
+  if(!pick && mq){ try{ mq.addEventListener('change', apply); }catch(e){ try{ mq.addListener(apply); }catch(e2){} } }
+})();
 var TODAY = new Date(Date.now()+9*3600000).toISOString().slice(0,10);   // 한국 날짜
 function lsGet(k){ try{ return JSON.parse(localStorage.getItem('dp:'+k)||'null'); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem('dp:'+k, JSON.stringify(v)); }catch(e){} }
