@@ -344,6 +344,7 @@ function header(){
 }
 function fmtDay(d){ var x=new Date(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8,10)); return (+d.slice(5,7))+'.'+(+d.slice(8,10))+'.('+WD[x.getDay()]+')'; }
 function realToday(){ return new Date(Date.now()+9*3600*1000).toISOString().slice(0,10); }
+function isTodayPlan(){ var t = realToday(); return D && (D.date === t || (D.date < t && (!N.next || N.next > t))); }
 function oldMsg(){   // 오늘 계획이 아닐 때 노란 띠: 그날 탭이 없어 가까운 날을 보여 주는지, 다른 날을 고른 것인지
   var t = realToday();
   if (PICKED && PICKED.g === D.date) return fmtDay(PICKED.w).replace(/\(.\)$/,'')+'은 계획이 없어 '+fmtDay(D.date)+' 계획을 보여 줍니다';
@@ -437,12 +438,19 @@ function revalidate(name){
   google.script.run.withSuccessHandler(fresh).getDay(name);
 }
 /* 다른 앱에 갔다가 화면으로 돌아오면 지금 보는 날과 앞뒤 날을 새로 확인 */
-var hiddenAt = 0;
+var hiddenAt = 0, seenDay = realToday();
+function dayChanged(){
+  var t = realToday(); if (t === seenDay) return false;
+  seenDay = t;
+  if (D && !document.querySelector('.sheet.on') && !document.getElementById('mon').classList.contains('on')) { want = null; FETCHED = {}; go(t, 1); return true; }
+  return false;
+}
 document.addEventListener('visibilitychange', function(){
   if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (dayChanged()) return;
   if (hiddenAt && Date.now() - hiddenAt > 15000 && D) { FETCHED = {}; revalidate(D.date); if (N) { revalidate(N.prev); revalidate(N.next); } }
 });
-window.addEventListener('pageshow', function(e){ if (e.persisted && D) { FETCHED = {}; revalidate(D.date); } });
+window.addEventListener('pageshow', function(e){ if (e.persisted && dayChanged()) return; if (e.persisted && D) { FETCHED = {}; revalidate(D.date); } });
 /* ✏️ 입력: 이 화면 안에서 그날 '주요 안내 사항'을 고치기·추가·삭제 (시트에 쓰는 일은 입력 앱 창구가 맡음) */
 var ED = { tab:'', day:null };
 function inApi(q){
@@ -629,7 +637,7 @@ function go(name, dir){
     requestAnimationFrame(function(){ requestAnimationFrame(function(){
       app.style.transition='transform .22s ease, opacity .22s ease'; app.style.transform='none'; app.style.opacity='1';
     });});
-    try{ google.script.history.replace(null, {d: D.date}); }catch(e){}
+    try{ google.script.history.replace(null, isTodayPlan() ? {} : {d: D.date}); }catch(e){}
     want=null; busy=false; prefetch();
   }
   busy=true;
@@ -666,6 +674,9 @@ document.addEventListener('touchend',function(e){
 },{passive:true});
 document.addEventListener('keydown',function(e){
   if(document.getElementById('mon').classList.contains('on')){ if(e.key==='Escape') closeMonth(); return; }
+  var open = document.querySelector('.sheet.on');
+  if(open){ if(e.key==='Escape') open.classList.remove('on'); return; }          // 아래 창이 열려 있으면 날짜를 넘기지 않음
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
   if(e.key==='ArrowLeft') go(N.prev,-1); if(e.key==='ArrowRight') go(N.next,1);
 });
 
