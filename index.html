@@ -449,7 +449,7 @@ function edForm(i){
   var showTime = d.hasTime && (!it || it.timeOk), showNote = !it || it.noteOk;
   var h = '<input type="hidden" id="eI" value="' + (it ? i : '') + '">' +
     '<div class="row2"><label class="f">구분<select id="eWho">' + list.map(function(w){ return '<option' + (w === cur ? ' selected' : '') + '>' + esc(w) + '</option>'; }).join('') + '</select></label>' +
-    (showTime ? '<label class="f">시간<input id="eTime" inputmode="numeric" placeholder="15:00 또는 15:00~16:30" value="' + esc(it ? it.time : '') + '"></label>' : '') + '</div>' +
+    (showTime ? '<label class="f">시간<input id="eTime" inputmode="numeric" placeholder="예) 15:00~16:30" value="' + esc(it ? it.time : '') + '"></label>' : '') + '</div>' +
     '<label class="f">주요 안내 사항(제목)<input id="eTitle" value="' + esc(it ? it.title : '') + '"></label>' +
     '<label class="f">세부 내용<textarea id="eBody" placeholder="한 줄에 하나씩, • 로 시작하면 목록">' + esc(it ? it.body : '') + '</textarea></label>' +
     (showNote ? '<label class="f">비고<input id="eNote" value="' + esc(it ? it.note : '') + '"></label>' : '') +
