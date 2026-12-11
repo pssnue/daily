@@ -684,15 +684,19 @@ document.addEventListener('keydown',function(e){
 // ── 월중 행사 보기 ──
 var mcache={}, curYM=null, showAll=false;
 function shiftYM(ym,d){ var y=+ym.slice(0,4), m=+ym.slice(5,7)+d; if(m<1){m=12;y--;} if(m>12){m=1;y++;} return y+'-'+('0'+m).slice(-2); }
-/* 월중 행사는 이 학년도(3월~다음 해 2월) 안에서만 넘김 — 시트의 '2월' 탭은 학년도 끝 2월 하나뿐 */
-function schoolYM(){ var l = (N && N.last) || (D && D.date) || realToday(); var y = +l.slice(0,4), m = +l.slice(5,7); var sy = m >= 3 ? y : y - 1; return [sy + '-03', (sy + 1) + '-02']; }
+/* 월중 행사는 이 학년도 안에서만 넘김: 신학기 준비 2월(학년도 해 2월) → 3월 … 다음 해 2월(학년도 끝) */
+function schoolYM(){
+  var sy = N && N.sy;
+  if (!sy) { var l = (N && N.last) || (D && D.date) || realToday(); sy = +l.slice(5,7) >= 3 ? +l.slice(0,4) : +l.slice(0,4) - 1; }
+  return [sy + '-02', (sy + 1) + '-02'];
+}
 function ymIn(ym){ var r = schoolYM(); return ym >= r[0] && ym <= r[1]; }
 function openMonth(ym){
   var R = schoolYM(); if (ym < R[0]) ym = R[0]; if (ym > R[1]) ym = R[1];
   document.getElementById('mPrev').classList.toggle('off', ym <= R[0]);
   document.getElementById('mNext').classList.toggle('off', ym >= R[1]);
   curYM=ym; document.getElementById('mon').classList.add('on');
-  document.getElementById('mTitle').textContent=ym.slice(0,4)+'년 '+(+ym.slice(5,7))+'월중 교육활동';
+  document.getElementById('mTitle').textContent=ym.slice(0,4)+'년 '+(ym===R[0]?'2월 신학기 준비':(+ym.slice(5,7))+'월중 교육활동');
   var body=document.getElementById('mBody');
   if(mcache[ym]) return drawMonth(mcache[ym]);
   body.innerHTML='<div class="mon-empty">불러오는 중…</div>';
