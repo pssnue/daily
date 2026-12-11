@@ -204,6 +204,7 @@ header .nav a,header .tb,.mon-h button{color:var(--hdr-ink) !important;border-co
 .ed label.f{display:block;margin-top:10px;font-size:12px;font-weight:700;color:var(--sub)}
 .ed label.f input,.ed label.f select,.ed label.f textarea{display:block;width:100%;margin-top:4px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:15px;color:inherit;background:var(--card,#fff)}
 .ed label.f textarea{min-height:92px;resize:vertical}
+.ed label.f small.opt{font-weight:500;font-size:11px;color:var(--sub)}
 .ed .row2{display:flex;gap:8px} .ed .row2 label.f{flex:1}
 .ed .btns{display:flex;gap:8px;margin-top:14px} .ed .btns button{flex:1;padding:11px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;border:1px solid var(--line);background:none;color:inherit}
 .ed .btns .ok{background:var(--hdr);color:var(--hdr-ink);border-color:var(--hdr)} .ed .btns .del{color:#c0392b;border-color:#e8b4ad}
@@ -449,9 +450,9 @@ function edForm(i){
   var showTime = d.hasTime && (!it || it.timeOk), showNote = !it || it.noteOk;
   var h = '<input type="hidden" id="eI" value="' + (it ? i : '') + '">' +
     '<div class="row2"><label class="f">구분<select id="eWho">' + list.map(function(w){ return '<option' + (w === cur ? ' selected' : '') + '>' + esc(w) + '</option>'; }).join('') + '</select></label>' +
-    (showTime ? '<label class="f">시간<input id="eTime" inputmode="numeric" placeholder="예) 15:00~16:30" value="' + esc(it ? it.time : '') + '"></label>' : '') + '</div>' +
+    (showTime ? '<label class="f">시간 <small class="opt">· 없으면 비워 두세요</small><input id="eTime" placeholder="예) 15:00" value="' + esc(it ? it.time : '') + '"></label>' : '') + '</div>' +
     '<label class="f">주요 안내 사항(제목)<input id="eTitle" value="' + esc(it ? it.title : '') + '"></label>' +
-    '<label class="f">세부 내용<textarea id="eBody" placeholder="한 줄에 하나씩, • 로 시작하면 목록">' + esc(it ? it.body : '') + '</textarea></label>' +
+    '<label class="f">세부 내용<textarea id="eBody" placeholder="한 줄에 하나씩 적어 주세요 (줄 앞 - 표시는 저절로 붙음)">' + esc(it ? it.body : '') + '</textarea></label>' +
     (showNote ? '<label class="f">비고<input id="eNote" value="' + esc(it ? it.note : '') + '"></label>' : '') +
     '<div class="row2"><label class="f">입력하는 사람<input id="eName" placeholder="이름" value="' + esc(lsGet('edName') || '') + '"></label>' +
     (d.pinOn ? '<label class="f">입력 코드<input id="ePin" inputmode="numeric" value="' + esc(lsGet('edPin') || '') + '"></label>' : '') + '</div>' +
@@ -476,6 +477,12 @@ function edToast(t, cls){
   clearTimeout(edToast.tm); el.className = 'on ' + (cls||''); el.textContent = t;
   if (cls) edToast.tm = setTimeout(function(){ el.className = ''; }, 2500);
 }
+function edLines(t){
+  return String(t||'').replace(/\r/g,'').split('\n').map(function(x){
+    var y = x.trim(); if (!y) return '';
+    return /^[-•·※*▶○●◦]/.test(y) ? y : '- ' + y;
+  }).filter(String).join('\n');
+}
 function edSave(action){
   var d = ED.day, i = edVal('eI'), it = i === '' ? null : d.items[+i], msg = document.getElementById('eMsg');
   var name = edVal('eName').trim(), title = edVal('eTitle').trim(), time = edVal('eTime').trim().replace(/\s+/g,'');
@@ -484,7 +491,7 @@ function edSave(action){
   if (action !== 'delete' && time && !TIME_OK.test(time)) { msg.innerHTML = edMsg('시간은 15:00 또는 15:00~16:30처럼 적어 주세요. 종일이면 비워 두세요.', 'bad'); return; }
   lsSet('edName', name); if (d.pinOn) lsSet('edPin', edVal('ePin').trim());
   var op = { tab: ED.tab, action: action === 'delete' ? 'delete' : (it ? 'edit' : 'add'), row: it ? it.row : 0, sig: it ? it.sig : '',
-    who: edVal('eWho'), time: time, title: title, body: edVal('eBody'), bullet: it ? it.bullet : '', note: edVal('eNote'),
+    who: edVal('eWho'), time: time, title: title, body: edLines(edVal('eBody')), bullet: it ? it.bullet : '', note: edVal('eNote'),
     name: name, pin: edVal('ePin') };
   /* 1) 화면을 먼저 바꾸고 창을 닫음 */
   var back = (D && D.date === op.tab && P) ? JSON.stringify(P) : null;
