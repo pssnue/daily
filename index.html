@@ -216,6 +216,7 @@ header .nav a,header .tb,.mon-h button{color:var(--hdr-ink) !important;border-co
 .ed .msg.good{background:#e6f4ec;color:#1f6b45} .ed .msg.bad{background:#fbe9e7;color:#a5281b}
 .ed .hint{color:var(--sub);font-size:12px;margin-top:6px}
 .ed button:disabled{opacity:.5}
+.row small.aw{font-size:11px;font-weight:700;color:var(--sub);margin-right:2px}
 #mPrev.off,#mNext.off{opacity:.3;pointer-events:none}
 #edToast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:20;background:#2b3034;color:#fff;font-size:13px;font-weight:700;padding:9px 16px;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.2);transition:opacity .2s,transform .2s;white-space:nowrap}
 #edToast.on{opacity:1;transform:translate(-50%,0)} #edToast.good{background:#1f6b45} #edToast.bad{background:#a5281b}
@@ -414,6 +415,8 @@ function render(){
     rowIf('📦 준비물', String(D.prep==null?'':D.prep).replace(/\n/g,' · '))+
     rowIf('📖 책누리', String(D.book==null?'':D.book).replace(/\n/g,' · '))+
     rowIf('📚 '+(D.ijakLabel||'이작전'), String(D.ijakjeon||'').replace(/(\d-\d)\s*\/\s*/g,'$1 ').replace(/\s*[\/\n]\s*/g,' · '))+
+    (D.ayeoWeek && D.ayeoWeek.text ? '<div class="row"><b>📚 아여발</b><span><small class="aw">'+fmtDay(D.ayeoWeek.date)+'</small> '+
+      esc(String(D.ayeoWeek.text).replace(/(\d-\d)\s*\/\s*/g,'$1 ').replace(/\s*[\/\n]\s*/g,' · '))+'</span></div>' : '')+
     (D.ijak2?'<div class="row"><b>📚 이작전</b><span>'+esc(D.ijak2.replace(/(\d-\d)\s*\/\s*/g,'$1 ').replace(/\s*[\/\n]\s*/g,' · '))+'</span></div>':'')+'<div class="row roll"><b>👥 재적</b><span><i><b>'+esc(D.rollSum)+'</b> ('+esc(roll)+')</i> <i>· 귀국 <b>'+esc(D.backSum)+'</b></i> <i>· 총 <b>'+esc(D.total)+'</b></i> <i>· 돌봄 '+esc(D.care.join('·'))+'</i></span></div></div>';
   h += '<div class="foot"><button data-s="s1">🧭 생활지도 중점</button><button data-s="s2">📌 업무 상시 안내</button></div>'+
        '<div class="note">* 학사일정 운영상 변경될 수 있음</div>';
