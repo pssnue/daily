@@ -95,6 +95,7 @@
   .sheet h3 button{border:0;background:none;font-size:18px;color:var(--sub);cursor:pointer}
   .sheet p{margin-top:6px;color:#34413a;word-break:break-all}
   .sheet p a{color:var(--brand);text-decoration:underline}
+  a.lk{color:var(--brand);text-decoration:underline;word-break:break-all;font-weight:600} .thH a.lk{color:#8fd3b6}
   .thH .sheet p{color:var(--ink)} .thH .sheet p a{color:#8fd3b6}
 
   .nav{display:flex;gap:4px;margin-top:4px;justify-content:flex-end}
@@ -304,7 +305,16 @@ var WD = ['일','월','화','수','목','금','토'];
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 // 날짜·시간·마감 표현 자동 강조
+/* 주소(http…)는 누를 수 있는 링크로, 나머지 글자는 날짜·'오늘 중' 강조 */
+var URL_RE = /(https?:\/\/[^\s<>"']+)/;
+function urlA(u){
+  var show = u.replace(/^https?:\/\/(www\.)?/, ''); if (show.length > 32) show = show.slice(0, 30) + '…';
+  return '<a class="lk" href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(show)+'</a>';
+}
 function hl(s){
+  return String(s==null?'':s).split(URL_RE).map(function(p, i){ return i % 2 ? urlA(p) : hl0(p); }).join('');
+}
+function hl0(s){
   return esc(s).replace(/(오늘\s?중(으로)?|~?\d{1,2}\.\s?\d{1,2}\.?\s?\([월화수목금토일]\)(까지)?|\d{1,2}:\d{2}\s?~?|\d{1,2}\.\s?\d{1,2}\.\s?까지)/g,'<mark>$1</mark>');
 }
 function summary(lines){
@@ -336,7 +346,7 @@ function oldMsg(){   // 오늘 계획이 아닐 때 노란 띠: 그날 탭이 �
   if (D.date < t && (!N.next || N.next > t)) return '오늘('+fmtDay(t).replace(/\(.\)$/,'')+')은 계획이 없어 '+fmtDay(D.date)+' 계획을 보여 줍니다';
   return '오늘이 아닌 '+fmtDay(D.date)+' 계획입니다';
 }
-function linkify(t){ return esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>'); }
+function linkify(t){ return String(t==null?'':t).split(URL_RE).map(function(p, i){ return i % 2 ? urlA(p) : esc(p); }).join(''); }
 function tripPill(){
   var st = document.getElementById('s3t'); if (st) st.textContent = (N.isToday ? '오늘' : fmtDay(D.date)) + ' 출장';
   if(!D.trip.length) return '<div class="pill trip">✈️ 출장 <span>없음</span></div>';
@@ -387,7 +397,7 @@ function render(){
     D.schedule.forEach(function(s){
       var m = s.date.match(/^(\d{1,2}\.\s?\d{1,2})\.?\s?\(?([월화수목금토일])?/);
       h += '<div class="d">'+esc(m?m[1].replace(/\s/g,''):s.date)+'<span>'+(m?(m[2]||wd(m[1])):'')+'</span></div>'+
-        '<div>'+s.lines.map(esc).join(' · ')+(s.note?'<span class="tag">'+esc(s.note)+'</span>':'')+'</div>';
+        '<div>'+s.lines.map(linkify).join(' · ')+(s.note?'<span class="tag">'+esc(s.note)+'</span>':'')+'</div>';
     });
     h += '</div></div>';
   }
