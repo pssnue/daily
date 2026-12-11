@@ -243,6 +243,8 @@ var WANT = /^\d{4}-\d{2}-\d{2}$/.test(QS.d||'') ? QS.d : '';
   if(!pick && mq){ try{ mq.addEventListener('change', apply); }catch(e){ try{ mq.addListener(apply); }catch(e2){} } }
 })();
 var TODAY = new Date(Date.now()+9*3600000).toISOString().slice(0,10);   // 한국 날짜
+/* 입력 앱 주소 (새 학년도에 입력 앱 주소가 바뀌면 여기만 고침) */
+var INPUT_URL = 'https://script.google.com/macros/s/AKfycbxvWCmerz3FAZCJxf3IwKSyQSvnWPUStIBOvMidWD8auzonbCgalr-J_7-ggXKFJwzj-Q/exec';
 function lsGet(k){ try{ return JSON.parse(localStorage.getItem('dp:'+k)||'null'); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem('dp:'+k, JSON.stringify(v)); }catch(e){} }
 function apiCall(fn, arg){
@@ -299,7 +301,7 @@ function header(){
   return '<header><div class="h-l"><div class="school">'+esc(D.school)+' · 일일업무 계획</div>'+
     '<div class="date">'+md+'<small>('+WD[dt.getDay()]+')</small>'+
       '<span class="tools"><label class="tb" title="날짜 선택">📅<input type="date" id="pick" value="'+D.date+'" min="'+(N.first||'')+'" max="'+(N.last||'')+'"></label>'+
-      '<a class="tb" id="monthBtn">월중 행사</a></span></div></div>'+
+      '<a class="tb" id="monthBtn">월중 행사</a><a class="tb" id="editBtn" title="입력 앱에서 고치기" href="'+INPUT_URL+'?d='+D.date+'">✏️ 입력</a></span></div></div>'+
     '<div class="h-r">수업일수 <b>'+esc(D.days||'–')+'</b>/'+esc(D.daysTotal)+
     '<div class="bar"><i style="width:'+pct+'%"></i></div>'+nav+'</div></header>'+
     (N.isToday?'':'<div class="old">오늘이 아닌 '+esc(D.date)+' 계획입니다</div>');
@@ -387,6 +389,20 @@ document.addEventListener('visibilitychange', function(){
   if (hiddenAt && Date.now() - hiddenAt > 15000 && D) { FETCHED = {}; revalidate(D.date); if (N) { revalidate(N.prev); revalidate(N.next); } }
 });
 window.addEventListener('pageshow', function(e){ if (e.persisted && D) { FETCHED = {}; revalidate(D.date); } });
+/* ✏️ 입력: 입력 앱으로 갔다가 돌아오면 기다리지 않고 바로, 그리고 2.5초·6초 뒤 한 번 더 새로 확인 (저장이 늦게 끝나도 잡음) */
+document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('#editBtn'); if (a) lsSet('editing', Date.now()); }, true);
+function afterEdit(){
+  var t = +(lsGet('editing') || 0);
+  if (!t || !D) return;
+  if (Date.now() - t > 3*60*60*1000) { lsSet('editing', 0); return; }   // 3시간 넘으면 잊음
+  lsSet('editing', 0);
+  [0, 2500, 6000].forEach(function(ms){ setTimeout(function(){
+    if (!D) return; FETCHED = {}; revalidate(D.date); if (N) { revalidate(N.prev); revalidate(N.next); }
+  }, ms); });
+}
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) afterEdit(); });
+window.addEventListener('pageshow', afterEdit);
+setTimeout(afterEdit, 0);
 function fresh(p){
   if (!p || !p.data) return;
   var k = p.data.date, was = STALE[k], old = cache[k];
