@@ -216,6 +216,7 @@ header .nav a,header .tb,.mon-h button{color:var(--hdr-ink) !important;border-co
 .ed .msg.good{background:#e6f4ec;color:#1f6b45} .ed .msg.bad{background:#fbe9e7;color:#a5281b}
 .ed .hint{color:var(--sub);font-size:12px;margin-top:6px}
 .ed button:disabled{opacity:.5}
+#mPrev.off,#mNext.off{opacity:.3;pointer-events:none}
 #edToast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:20;background:#2b3034;color:#fff;font-size:13px;font-weight:700;padding:9px 16px;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.2);transition:opacity .2s,transform .2s;white-space:nowrap}
 #edToast.on{opacity:1;transform:translate(-50%,0)} #edToast.good{background:#1f6b45} #edToast.bad{background:#a5281b}
 .thA .b{background:transparent !important;padding:2px 0 !important;min-width:34px}
@@ -440,7 +441,7 @@ function revalidate(name){
 /* 다른 앱에 갔다가 화면으로 돌아오면 지금 보는 날과 앞뒤 날을 새로 확인 */
 var hiddenAt = 0, seenDay = realToday();
 function dayChanged(){
-  var t = realToday(); if (t === seenDay) return false;
+  var t = realToday(); if (t === seenDay || busy) return false;
   seenDay = t;
   if (D && !document.querySelector('.sheet.on') && !document.getElementById('mon').classList.contains('on')) { want = null; FETCHED = {}; go(t, 1); return true; }
   return false;
@@ -666,7 +667,7 @@ var sx=0, sy=0, st=0;
 document.addEventListener('touchstart',function(e){ var t=e.touches[0]; sx=t.clientX; sy=t.clientY; st=Date.now(); },{passive:true});
 document.addEventListener('touchend',function(e){
   if(document.querySelector('.sheet.on')) return;
-  if(document.getElementById('mon').classList.contains('on')){ var t0=e.changedTouches[0], ddx=t0.clientX-sx; if(Math.abs(ddx)>60 && Math.abs(ddx)>Math.abs(t0.clientY-sy)*1.5) openMonth(shiftYM(curYM, ddx<0?1:-1)); return; }
+  if(document.getElementById('mon').classList.contains('on')){ var t0=e.changedTouches[0], ddx=t0.clientX-sx; if(Math.abs(ddx)>60 && Math.abs(ddx)>Math.abs(t0.clientY-sy)*1.5) { var y2=shiftYM(curYM, ddx<0?1:-1); if(ymIn(y2)) openMonth(y2); } return; }
   var t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy;
   if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5 && Date.now()-st<600){
     if(dx<0) go(N.next, 1); else go(N.prev, -1);   // 왼쪽으로 밀면 다음 날, 오른쪽으로 밀면 이전 날
@@ -683,7 +684,13 @@ document.addEventListener('keydown',function(e){
 // ── 월중 행사 보기 ──
 var mcache={}, curYM=null, showAll=false;
 function shiftYM(ym,d){ var y=+ym.slice(0,4), m=+ym.slice(5,7)+d; if(m<1){m=12;y--;} if(m>12){m=1;y++;} return y+'-'+('0'+m).slice(-2); }
+/* 월중 행사는 이 학년도(3월~다음 해 2월) 안에서만 넘김 — 시트의 '2월' 탭은 학년도 끝 2월 하나뿐 */
+function schoolYM(){ var l = (N && N.last) || (D && D.date) || realToday(); var y = +l.slice(0,4), m = +l.slice(5,7); var sy = m >= 3 ? y : y - 1; return [sy + '-03', (sy + 1) + '-02']; }
+function ymIn(ym){ var r = schoolYM(); return ym >= r[0] && ym <= r[1]; }
 function openMonth(ym){
+  var R = schoolYM(); if (ym < R[0]) ym = R[0]; if (ym > R[1]) ym = R[1];
+  document.getElementById('mPrev').classList.toggle('off', ym <= R[0]);
+  document.getElementById('mNext').classList.toggle('off', ym >= R[1]);
   curYM=ym; document.getElementById('mon').classList.add('on');
   document.getElementById('mTitle').textContent=ym.slice(0,4)+'년 '+(+ym.slice(5,7))+'월중 교육활동';
   var body=document.getElementById('mBody');
@@ -713,8 +720,8 @@ function drawMonth(r){
 }
 function closeMonth(){ document.getElementById('mon').classList.remove('on'); }
 document.getElementById('mX').onclick=closeMonth;
-document.getElementById('mPrev').onclick=function(){ openMonth(shiftYM(curYM,-1)); };
-document.getElementById('mNext').onclick=function(){ openMonth(shiftYM(curYM,1)); };
+document.getElementById('mPrev').onclick=function(){ var y=shiftYM(curYM,-1); if(ymIn(y)) openMonth(y); };
+document.getElementById('mNext').onclick=function(){ var y=shiftYM(curYM,1); if(ymIn(y)) openMonth(y); };
 if (D) prefetch();
 // 펼칠 내용이 있을 때만 ▾ 표시
 function markExp(){ var ds=document.querySelectorAll('details.it'); for(var i=0;i<ds.length;i++){ var d=ds[i]; if(d.open) continue; var em=d.querySelector('.t em'); var more=!!(em && em.textContent.replace(/\s/g,'') && em.scrollHeight > em.clientHeight + 2); if(more) d.classList.remove('noexp'); else d.classList.add('noexp'); } }
