@@ -195,6 +195,23 @@ header .nav a,header .tb,.mon-h button{color:var(--hdr-ink) !important;border-co
 .thH mark,.thH .t em mark{color:#1d2421 !important}
 .thH .pill.trip,.thH .md,.thH .foot button,.thH .sheet .pn{background:var(--card) !important;color:var(--ink)}
 .thH .old{background:#3a3220;color:#f3d98a}
+/* ✏️ 입력 창 */
+.sheet .pn.ed{max-height:88vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.ed .ei{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 2px;font:inherit;color:inherit;cursor:pointer}
+.ed .ei b{font-size:14px} .ed .ei small{display:block;color:var(--sub);font-size:12px;margin-top:2px;white-space:pre-line;max-height:3.2em;overflow:hidden}
+.ed .ei .w{flex:none;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;background:var(--all-bg);color:var(--all)}
+.ed .eadd{width:100%;margin-top:12px;padding:11px;border:0;border-radius:10px;background:var(--hdr);color:var(--hdr-ink);font:inherit;font-weight:700;cursor:pointer}
+.ed label.f{display:block;margin-top:10px;font-size:12px;font-weight:700;color:var(--sub)}
+.ed label.f input,.ed label.f select,.ed label.f textarea{display:block;width:100%;margin-top:4px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:15px;color:inherit;background:var(--card,#fff)}
+.ed label.f textarea{min-height:92px;resize:vertical}
+.ed .row2{display:flex;gap:8px} .ed .row2 label.f{flex:1}
+.ed .btns{display:flex;gap:8px;margin-top:14px} .ed .btns button{flex:1;padding:11px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;border:1px solid var(--line);background:none;color:inherit}
+.ed .btns .ok{background:var(--hdr);color:var(--hdr-ink);border-color:var(--hdr)} .ed .btns .del{color:#c0392b;border-color:#e8b4ad}
+.ed .btns .del.sure{background:#c0392b;color:#fff;border-color:#c0392b}
+.ed .msg{margin:8px 0 2px;padding:8px 10px;border-radius:8px;background:#fdf3e1;color:#7a4b00;font-size:12.5px}
+.ed .msg.good{background:#e6f4ec;color:#1f6b45} .ed .msg.bad{background:#fbe9e7;color:#a5281b}
+.ed .hint{color:var(--sub);font-size:12px;margin-top:6px}
+.ed button:disabled{opacity:.5}
 .thA .b{background:transparent !important;padding:2px 0 !important;min-width:34px}
 .thA .t b span.tm{background:transparent !important;padding:0 !important;color:#1f5c4a !important}
 .thA .tag{background:transparent;padding:0}
@@ -222,6 +239,7 @@ details.it,details.it summary{outline:none;-webkit-tap-highlight-color:transpare
 <div class="mon" id="mon"><div class="mon-h"><a id="mPrev">◀</a><b id="mTitle"></b><a id="mNext">▶</a><button id="mX">✕</button></div><div class="mon-b" id="mBody"></div></div>
 <div class="sheet" id="s1"><div class="pn"><h3>생활지도 중점 <button data-x>✕</button></h3><div id="s1b"></div></div></div>
 <div class="sheet" id="s3"><div class="pn"><h3>오늘 출장 <button data-x>✕</button></h3><div id="s3b"></div></div></div>
+<div class="sheet" id="s4"><div class="pn ed"><h3><span id="s4t">안내 고치기</span> <button data-x>✕</button></h3><div id="s4b"></div></div></div>
 <div class="sheet" id="s2"><div class="pn"><h3>업무 상시 안내 <button data-x>✕</button></h3><div id="s2b"></div></div></div>
 <script>
 /* ── 깃허브 판: 화면은 여기(깃허브)서 그리고, 자료는 앱스스크립트에서 JSON으로만 받아 옴 ──
@@ -301,7 +319,7 @@ function header(){
   return '<header><div class="h-l"><div class="school">'+esc(D.school)+' · 일일업무 계획</div>'+
     '<div class="date">'+md+'<small>('+WD[dt.getDay()]+')</small>'+
       '<span class="tools"><label class="tb" title="날짜 선택">📅<input type="date" id="pick" value="'+D.date+'" min="'+(N.first||'')+'" max="'+(N.last||'')+'"></label>'+
-      '<a class="tb" id="monthBtn">월중 행사</a><a class="tb" id="editBtn" title="입력 앱에서 고치기" href="'+INPUT_URL+'?d='+D.date+'">✏️ 입력</a></span></div></div>'+
+      '<a class="tb" id="monthBtn">월중 행사</a><a class="tb" id="editBtn" title="이 날 안내 고치기">✏️ 입력</a></span></div></div>'+
     '<div class="h-r">수업일수 <b>'+esc(D.days||'–')+'</b>/'+esc(D.daysTotal)+
     '<div class="bar"><i style="width:'+pct+'%"></i></div>'+nav+'</div></header>'+
     (N.isToday?'':'<div class="old">오늘이 아닌 '+esc(D.date)+' 계획입니다</div>');
@@ -389,20 +407,90 @@ document.addEventListener('visibilitychange', function(){
   if (hiddenAt && Date.now() - hiddenAt > 15000 && D) { FETCHED = {}; revalidate(D.date); if (N) { revalidate(N.prev); revalidate(N.next); } }
 });
 window.addEventListener('pageshow', function(e){ if (e.persisted && D) { FETCHED = {}; revalidate(D.date); } });
-/* ✏️ 입력: 입력 앱으로 갔다가 돌아오면 기다리지 않고 바로, 그리고 2.5초·6초 뒤 한 번 더 새로 확인 (저장이 늦게 끝나도 잡음) */
-document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('#editBtn'); if (a) lsSet('editing', Date.now()); }, true);
-function afterEdit(){
-  var t = +(lsGet('editing') || 0);
-  if (!t || !D) return;
-  if (Date.now() - t > 3*60*60*1000) { lsSet('editing', 0); return; }   // 3시간 넘으면 잊음
-  lsSet('editing', 0);
-  [0, 2500, 6000].forEach(function(ms){ setTimeout(function(){
-    if (!D) return; FETCHED = {}; revalidate(D.date); if (N) { revalidate(N.prev); revalidate(N.next); }
-  }, ms); });
+/* ✏️ 입력: 이 화면 안에서 그날 '주요 안내 사항'을 고치기·추가·삭제 (시트에 쓰는 일은 입력 앱 창구가 맡음) */
+var ED = { tab:'', day:null };
+function inApi(q){
+  return fetch(INPUT_URL + '?' + q, {redirect:'follow'}).then(function(r){ if(!r.ok) throw new Error('연결 오류 ' + r.status); return r.json(); })
+    .then(function(j){ if (j && j.error) throw new Error(j.error); return j; });
 }
-document.addEventListener('visibilitychange', function(){ if (!document.hidden) afterEdit(); });
-window.addEventListener('pageshow', afterEdit);
-setTimeout(afterEdit, 0);
+function edBody(h){ document.getElementById('s4b').innerHTML = h; }
+function edMsg(t, cls){ return t ? '<div class="msg ' + (cls||'') + '">' + esc(t) + '</div>' : ''; }
+function openEdit(){
+  if (!D) return;
+  ED.tab = D.date; ED.day = null;
+  document.getElementById('s4t').textContent = D.date.slice(5).replace('-', '.').replace(/^0/, '').replace('.0', '.') + '. 안내 고치기';
+  document.getElementById('s4').classList.add('on');
+  edBody('<p class="hint">불러오는 중…</p>');
+  inApi('api=load&fresh=1&tab=' + encodeURIComponent(ED.tab)).then(function(d){ edList(d); })
+    .catch(function(e){ edBody(edMsg(e.message, 'bad') + '<p class="hint">이 날 탭이 시트에 없거나 연결이 잠시 끊겼습니다.</p>'); });
+}
+function edShort(w){ var m = String(w||'').match(/\[(.+?)\]/); return m ? m[1] : (w || '전체'); }
+function edList(d, note, cls){
+  ED.day = d;
+  if (!d.standard) { edBody(edMsg('이 날은 입력 양식이 달라 여기서 고칠 수 없습니다. 시트에서 직접 고쳐 주세요.')); return; }
+  var h = edMsg(note, cls), n = 0;
+  d.items.forEach(function(it, i){
+    if (!it.title && !it.body) return; n++;
+    h += '<button class="ei" data-ei="' + i + '"><span class="w">' + esc(edShort(it.who)) + '</span><span><b>' +
+      (it.time ? esc(it.time) + ' ' : '') + esc(it.title || '(제목 없음)') + '</b>' + (it.body ? '<small>' + esc(it.body) + '</small>' : '') + '</span></button>';
+  });
+  if (!n) h += '<p class="hint">이 날 안내가 아직 없습니다.</p>';
+  h += '<button class="eadd" data-ei="new">＋ 안내 추가</button><p class="hint">줄을 누르면 고치거나 지울 수 있습니다. 저장하면 시트에 바로 들어갑니다.</p>';
+  edBody(h);
+}
+function edForm(i){
+  var d = ED.day, it = (i === 'new') ? null : d.items[+i];
+  var list = (d.whoList || ['👩‍🏫 [교사]', '👧 [학생]', '📌 [전체]']).slice();
+  var cur = it ? it.who : list[2];
+  if (cur && list.indexOf(cur) < 0) list.push(cur);
+  var showTime = d.hasTime && (!it || it.timeOk), showNote = !it || it.noteOk;
+  var h = '<input type="hidden" id="eI" value="' + (it ? i : '') + '">' +
+    '<div class="row2"><label class="f">구분<select id="eWho">' + list.map(function(w){ return '<option' + (w === cur ? ' selected' : '') + '>' + esc(w) + '</option>'; }).join('') + '</select></label>' +
+    (showTime ? '<label class="f">시간<input id="eTime" inputmode="numeric" placeholder="15:00 또는 15:00~16:30" value="' + esc(it ? it.time : '') + '"></label>' : '') + '</div>' +
+    '<label class="f">주요 안내 사항(제목)<input id="eTitle" value="' + esc(it ? it.title : '') + '"></label>' +
+    '<label class="f">세부 내용<textarea id="eBody" placeholder="한 줄에 하나씩, • 로 시작하면 목록">' + esc(it ? it.body : '') + '</textarea></label>' +
+    (showNote ? '<label class="f">비고<input id="eNote" value="' + esc(it ? it.note : '') + '"></label>' : '') +
+    '<div class="row2"><label class="f">입력하는 사람<input id="eName" placeholder="이름" value="' + esc(lsGet('edName') || '') + '"></label>' +
+    (d.pinOn ? '<label class="f">입력 코드<input id="ePin" inputmode="numeric" value="' + esc(lsGet('edPin') || '') + '"></label>' : '') + '</div>' +
+    '<div id="eMsg"></div><div class="btns"><button data-ed="back">목록</button>' + (it ? '<button class="del" data-ed="del">삭제</button>' : '') +
+    '<button class="ok" data-ed="save">저장</button></div>';
+  edBody(h);
+  if (!it) setTimeout(function(){ var t = document.getElementById('eTitle'); if (t) t.focus(); }, 50);
+}
+function edVal(id){ var x = document.getElementById(id); return x ? x.value : ''; }
+function edSave(action){
+  var d = ED.day, i = edVal('eI'), it = i === '' ? null : d.items[+i];
+  var name = edVal('eName').trim();
+  if (!name) { document.getElementById('eMsg').innerHTML = edMsg('입력하는 사람 이름을 적어 주세요. 입력기록에 남습니다.', 'bad'); return; }
+  lsSet('edName', name); if (d.pinOn) lsSet('edPin', edVal('ePin').trim());
+  var op = { tab: ED.tab, action: action === 'delete' ? 'delete' : (it ? 'edit' : 'add'), row: it ? it.row : 0, sig: it ? it.sig : '',
+    who: edVal('eWho'), time: edVal('eTime'), title: edVal('eTitle'), body: edVal('eBody'), bullet: it ? it.bullet : '', note: edVal('eNote'),
+    name: name, pin: edVal('ePin') };
+  document.querySelectorAll('#s4b button').forEach(function(b){ b.disabled = true; });
+  document.getElementById('eMsg').innerHTML = edMsg(action === 'delete' ? '지우는 중…' : '시트에 저장하는 중…');
+  inApi('api=save&op=' + encodeURIComponent(JSON.stringify(op))).then(function(r){
+    if (r.conflict) { edList(r, r.conflict); return; }
+    edList(r, action === 'delete' ? '지웠습니다. 화면에도 곧 반영됩니다.' : '저장했습니다. 화면에도 곧 반영됩니다.', 'good');
+    edRefresh(op.tab);
+  }).catch(function(e){
+    document.querySelectorAll('#s4b button').forEach(function(b){ b.disabled = false; });
+    document.getElementById('eMsg').innerHTML = edMsg(e.message, 'bad');
+  });
+}
+/* 저장 뒤 보기 화면을 바로 새로 읽고, 1.5초·4초 뒤 한 번 더 (시트 반영이 늦어도 잡음) */
+function edRefresh(tab){
+  [0, 1500, 4000].forEach(function(ms){ setTimeout(function(){ FETCHED[tab] = 0; revalidate(tab); }, ms); });
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest ? e.target.closest('#editBtn,[data-ei],[data-ed]') : null;
+  if (!t) return;
+  if (t.id === 'editBtn') { e.preventDefault(); openEdit(); return; }
+  if (t.hasAttribute('data-ei')) { edForm(t.getAttribute('data-ei')); return; }
+  var a = t.getAttribute('data-ed');
+  if (a === 'back') edList(ED.day);
+  else if (a === 'save') edSave('save');
+  else if (a === 'del') { if (t.classList.contains('sure')) edSave('delete'); else { t.classList.add('sure'); t.textContent = '한 번 더 누르면 삭제'; } }
+});
 function fresh(p){
   if (!p || !p.data) return;
   var k = p.data.date, was = STALE[k], old = cache[k];
