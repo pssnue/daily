@@ -212,6 +212,8 @@ header .nav a,header .tb,.mon-h button{color:var(--hdr-ink) !important;border-co
 .ed .msg.good{background:#e6f4ec;color:#1f6b45} .ed .msg.bad{background:#fbe9e7;color:#a5281b}
 .ed .hint{color:var(--sub);font-size:12px;margin-top:6px}
 .ed button:disabled{opacity:.5}
+#edToast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:20;background:#2b3034;color:#fff;font-size:13px;font-weight:700;padding:9px 16px;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.2);transition:opacity .2s,transform .2s;white-space:nowrap}
+#edToast.on{opacity:1;transform:translate(-50%,0)} #edToast.good{background:#1f6b45} #edToast.bad{background:#a5281b}
 .thA .b{background:transparent !important;padding:2px 0 !important;min-width:34px}
 .thA .t b span.tm{background:transparent !important;padding:0 !important;color:#1f5c4a !important}
 .thA .tag{background:transparent;padding:0}
@@ -411,7 +413,8 @@ window.addEventListener('pageshow', function(e){ if (e.persisted && D) { FETCHED
 var ED = { tab:'', day:null };
 function inApi(q){
   return fetch(INPUT_URL + '?' + q, {redirect:'follow'}).then(function(r){ if(!r.ok) throw new Error('연결 오류 ' + r.status); return r.json(); })
-    .then(function(j){ if (j && j.error) throw new Error(j.error); return j; });
+    .then(function(j){ if (j && j.error) throw new Error(j.error); return j; },
+          function(e){ throw new Error(/fetch|network/i.test(e.message) ? '연결이 잠시 끊겼습니다. 다시 눌러 주세요.' : e.message); });
 }
 function edBody(h){ document.getElementById('s4b').innerHTML = h; }
 function edMsg(t, cls){ return t ? '<div class="msg ' + (cls||'') + '">' + esc(t) + '</div>' : ''; }
@@ -458,28 +461,65 @@ function edForm(i){
   if (!it) setTimeout(function(){ var t = document.getElementById('eTitle'); if (t) t.focus(); }, 50);
 }
 function edVal(id){ var x = document.getElementById(id); return x ? x.value : ''; }
+var TIME_OK = /^\d{1,2}:\d{2}(\s*~\s*(\d{1,2}:\d{2})?)?$/;
+/* 시트의 한 줄 → 보기 화면 항목 모양 (저장 전에 화면을 먼저 바꿔 두는 데 씀, 진짜 자료가 오면 바꿔 끼움) */
+function edView(who, time, title, body, note){
+  var m = String(title).trim().match(/^\[(.+?)\]\s*(.*)$/);
+  return { who: edShort(who), kind: m ? m[1] : '', title: m ? m[2] : String(title).trim(),
+    lines: String(body||'').split('\n').map(function(x){ return x.replace(/^\s*•\s*/, '- ').trimEnd(); }).filter(String),
+    note: String(note||'').trim(), time: String(time||'').replace(/\s+/g,'').replace(/(^|~)(\d):/g, '$10$2:') };
+}
+function edSame(a, b){ return a.who === b.who && a.kind === b.kind && a.title === b.title; }
+function edToast(t, cls){
+  var el = document.getElementById('edToast');
+  if (!el) { el = document.createElement('div'); el.id = 'edToast'; document.body.appendChild(el); }
+  clearTimeout(edToast.tm); el.className = 'on ' + (cls||''); el.textContent = t;
+  if (cls) edToast.tm = setTimeout(function(){ el.className = ''; }, 2500);
+}
 function edSave(action){
-  var d = ED.day, i = edVal('eI'), it = i === '' ? null : d.items[+i];
-  var name = edVal('eName').trim();
-  if (!name) { document.getElementById('eMsg').innerHTML = edMsg('입력하는 사람 이름을 적어 주세요. 입력기록에 남습니다.', 'bad'); return; }
+  var d = ED.day, i = edVal('eI'), it = i === '' ? null : d.items[+i], msg = document.getElementById('eMsg');
+  var name = edVal('eName').trim(), title = edVal('eTitle').trim(), time = edVal('eTime').trim().replace(/\s+/g,'');
+  if (!name) { msg.innerHTML = edMsg('입력하는 사람 이름을 적어 주세요. 입력기록에 남습니다.', 'bad'); return; }
+  if (action !== 'delete' && !title) { msg.innerHTML = edMsg('제목을 적어 주세요.', 'bad'); return; }
+  if (action !== 'delete' && time && !TIME_OK.test(time)) { msg.innerHTML = edMsg('시간은 15:00 또는 15:00~16:30처럼 적어 주세요. 종일이면 비워 두세요.', 'bad'); return; }
   lsSet('edName', name); if (d.pinOn) lsSet('edPin', edVal('ePin').trim());
   var op = { tab: ED.tab, action: action === 'delete' ? 'delete' : (it ? 'edit' : 'add'), row: it ? it.row : 0, sig: it ? it.sig : '',
-    who: edVal('eWho'), time: edVal('eTime'), title: edVal('eTitle'), body: edVal('eBody'), bullet: it ? it.bullet : '', note: edVal('eNote'),
+    who: edVal('eWho'), time: time, title: title, body: edVal('eBody'), bullet: it ? it.bullet : '', note: edVal('eNote'),
     name: name, pin: edVal('ePin') };
+  /* 1) 화면을 먼저 바꾸고 창을 닫음 */
+  var back = (D && D.date === op.tab && P) ? JSON.stringify(P) : null;
+  if (back && D.items) {
+    var oldV = it ? edView(it.who, it.time, it.title, '', '') : null, k = -1;
+    if (oldV) D.items.forEach(function(x, n){ if (k < 0 && edSame(x, oldV)) k = n; });
+    var newV = edView(op.who, op.time, op.title, op.body, op.note);
+    if (op.action === 'delete') { if (k >= 0) D.items.splice(k, 1); }
+    else if (k >= 0) D.items[k] = newV; else D.items.push(newV);
+    cache[op.tab] = P; render();
+  }
   document.querySelectorAll('#s4b button').forEach(function(b){ b.disabled = true; });
-  document.getElementById('eMsg').innerHTML = edMsg(action === 'delete' ? '지우는 중…' : '시트에 저장하는 중…');
+  msg.innerHTML = edMsg(action === 'delete' ? '지우는 중…' : '시트에 저장하는 중…');
+  document.getElementById('s4').classList.remove('on');
+  edToast(action === 'delete' ? '시트에서 지우는 중…' : '시트에 저장하는 중…');
+  /* 2) 시트에 저장 → 끝나면 진짜 자료로 다시 확인 */
   inApi('api=save&op=' + encodeURIComponent(JSON.stringify(op))).then(function(r){
-    if (r.conflict) { edList(r, r.conflict); return; }
-    edList(r, action === 'delete' ? '지웠습니다. 화면에도 곧 반영됩니다.' : '저장했습니다. 화면에도 곧 반영됩니다.', 'good');
+    if (r.conflict) {
+      if (back) { P = JSON.parse(back); D = P.data; N = P.nav; cache[op.tab] = P; render(); }
+      edToast('저장하지 못했습니다', 'bad'); edList(r, r.conflict); document.getElementById('s4').classList.add('on'); return;
+    }
+    edToast(action === 'delete' ? '지웠습니다' : '저장했습니다', 'good');
+    edList(r);
     edRefresh(op.tab);
   }).catch(function(e){
+    if (back) { P = JSON.parse(back); D = P.data; N = P.nav; cache[op.tab] = P; render(); }
+    edToast('저장하지 못했습니다', 'bad');
     document.querySelectorAll('#s4b button').forEach(function(b){ b.disabled = false; });
-    document.getElementById('eMsg').innerHTML = edMsg(e.message, 'bad');
+    msg.innerHTML = edMsg(e.message, 'bad');
+    document.getElementById('s4').classList.add('on');
   });
 }
 /* 저장 뒤 보기 화면을 바로 새로 읽고, 1.5초·4초 뒤 한 번 더 (시트 반영이 늦어도 잡음) */
 function edRefresh(tab){
-  [0, 1500, 4000].forEach(function(ms){ setTimeout(function(){ FETCHED[tab] = 0; revalidate(tab); }, ms); });
+  [0, 2000, 5000].forEach(function(ms){ setTimeout(function(){ FETCHED[tab] = 0; revalidate(tab); }, ms); });
 }
 document.addEventListener('click', function(e){
   var t = e.target.closest ? e.target.closest('#editBtn,[data-ei],[data-ed]') : null;
