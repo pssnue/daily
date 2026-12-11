@@ -6,7 +6,7 @@
 <title>일일업무 계획 · 서울교대부설초</title>
 <meta property="og:title" content="일일업무 계획 · 서울교대부설초">
 <meta property="og:description" content="오늘의 주요 안내·다가오는 일정·봉사 명단">
-<meta name="theme-color" content="#1d5c4a">
+<meta name="theme-color" content="#1f3a5f">
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
 <style>
@@ -165,6 +165,36 @@ details.it .arw{display:block}
 details.it summary{cursor:pointer}
 details.it:has(.t em:empty) .arw{visibility:hidden}
 /* 색 시안 A (차분): 표시 배경을 빼고 글자색만 */
+/* ── 색 테마: 변수만 바꾸면 머리 띠·구분 표시·시간 표시가 함께 바뀜 (?theme=C 처럼 시험) ── */
+body{--hdr:var(--brand)}   /* 테마 클래스가 body에 붙으므로 body에서 계산 */
+:root{--hdr-ink:#fff;--hdr-line:rgba(255,255,255,.45);--stu:#2d4f8f;--stu-bg:#e6edf9;--tm:#1f5c4a;--tm-bg:#e3eee8}
+header,.mon-h{background:var(--hdr) !important;color:var(--hdr-ink) !important}
+header .nav a,header .tb,.mon-h button{color:var(--hdr-ink) !important;border-color:var(--hdr-line) !important}
+.bar{background:var(--hdr-line) !important} .bar i{background:var(--hdr-ink) !important}
+.b.stu{color:var(--stu);background:var(--stu-bg)}
+.t b span.tm{color:var(--tm) !important;background:var(--tm-bg) !important}
+.md.today{outline-color:var(--tm)}
+/* C 남색 */
+.thC{--bg:#f2f4f7;--line:#e2e7ee;--brand:#1f3a5f;--all:#1f3a5f;--all-bg:#e4ebf4;--tm:#1f3a5f;--tm-bg:#e4ebf4;--stu:#2f6b55;--stu-bg:#e2f0e9}
+/* D 흰 머리 띠 + 녹색 포인트 (밝고 깔끔) */
+.thD{--bg:#f5f6f4;--hdr:#fff;--hdr-ink:#1d2421;--hdr-line:#d5dbd7}
+.thD header{border-bottom:3px solid #1f5c4a}
+.thD .bar i{background:#1f5c4a !important}
+.thD .h-l .date{color:#1f5c4a}
+/* E 먹색 + 주황 포인트 */
+.thE{--bg:#f4f4f2;--line:#e6e6e2;--brand:#2b3034;--all:#3d4a52;--all-bg:#eceff1;--tm:#b35c00;--tm-bg:#fdf0e1}
+.thE .bar i{background:#f0a24a !important}
+/* F 하늘색 */
+.thF{--bg:#f1f5fa;--line:#e2e8f0;--brand:#2f6fb0;--all:#2f6fb0;--all-bg:#e3eefa;--tm:#2f6fb0;--tm-bg:#e3eefa;--stu:#2f7d5b;--stu-bg:#e2f3ea}
+/* G 벽돌·베이지 (따뜻하게) */
+.thG{--bg:#f6f2ec;--line:#ebe3d8;--brand:#7b3b2a;--all:#7b3b2a;--all-bg:#f5e7e2;--tm:#7b3b2a;--tm-bg:#f5e7e2;--tch:#7a5a0f;--tch-bg:#f7efd9}
+/* H 어두운 화면 (밤에 눈부심 적게) */
+.thH{--bg:#121614;--card:#1d2320;--ink:#e6ebe8;--sub:#9aa5a0;--line:#2b322f;--brand:#16352b;--all:#8fd3b6;--all-bg:#1f3a30;--tch:#f2c48d;--tch-bg:#3a2c1b;--stu:#9dbcf0;--stu-bg:#1f2a3d;--tm:#8fd3b6;--tm-bg:#1f3a30;--warn:#ff9c8f;--warn-bg:#3a1f1b}
+.thH .t em,.thH .row span{color:#b5bfba !important}
+.thH .t b span:not(.tm){color:#7f8a85 !important}
+.thH mark,.thH .t em mark{color:#1d2421 !important}
+.thH .pill.trip,.thH .md,.thH .foot button,.thH .sheet .pn{background:var(--card) !important;color:var(--ink)}
+.thH .old{background:#3a3220;color:#f3d98a}
 .thA .b{background:transparent !important;padding:2px 0 !important;min-width:34px}
 .thA .t b span.tm{background:transparent !important;padding:0 !important;color:#1f5c4a !important}
 .thA .tag{background:transparent;padding:0}
@@ -200,7 +230,18 @@ details.it,details.it summary{outline:none;-webkit-tap-highlight-color:transpare
 var API = 'https://script.google.com/macros/s/AKfycbxdxjjYM6Y1X4hhN-Yq82pnBL0nRox136keJcrcFd8KSTVWmBDmY4B8RhvMd04kEpFCMw/exec';
 var QS = (function(){ var o={}; location.search.replace(/^\?/,'').split('&').forEach(function(kv){ if(!kv) return; var i=kv.indexOf('='); o[decodeURIComponent(i<0?kv:kv.slice(0,i))]=decodeURIComponent(i<0?'':kv.slice(i+1)); }); return o; })();
 var WANT = /^\d{4}-\d{2}-\d{2}$/.test(QS.d||'') ? QS.d : '';
-(function(){ var th=String(QS.theme||'').replace(/[^A-Za-z0-9]/g,''); if(th) document.body.className='th'+th; })();
+/* 기본 테마 C(남색), 휴대폰이 다크 모드면 H. ?theme=X 로 직접 고르면 그 테마 고정 (?theme=0 은 예전 녹색) */
+(function(){
+  var pick=String(QS.theme||'').replace(/[^A-Za-z0-9]/g,''), meta=document.querySelector('meta[name="theme-color"]');
+  var mq=null; try{ mq=window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)'); }catch(e){}
+  function apply(){
+    var th = pick || ((mq && mq.matches) ? 'H' : 'C');
+    document.body.className = (th==='0') ? '' : 'th'+th;
+    if(meta) meta.setAttribute('content', th==='H' ? '#121614' : th==='0' ? '#1d5c4a' : (getComputedStyle(document.body).getPropertyValue('--hdr').trim() || '#1f3a5f'));
+  }
+  apply();
+  if(!pick && mq){ try{ mq.addEventListener('change', apply); }catch(e){ try{ mq.addListener(apply); }catch(e2){} } }
+})();
 var TODAY = new Date(Date.now()+9*3600000).toISOString().slice(0,10);   // 한국 날짜
 function lsGet(k){ try{ return JSON.parse(localStorage.getItem('dp:'+k)||'null'); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem('dp:'+k, JSON.stringify(v)); }catch(e){} }
