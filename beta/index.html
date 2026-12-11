@@ -166,7 +166,8 @@ details.it summary{cursor:pointer}
 details.it:has(.t em:empty) .arw{visibility:hidden}
 /* 색 시안 A (차분): 표시 배경을 빼고 글자색만 */
 /* ── 색 테마: 변수만 바꾸면 머리 띠·구분 표시·시간 표시가 함께 바뀜 (?theme=C 처럼 시험) ── */
-:root{--hdr:var(--brand);--hdr-ink:#fff;--hdr-line:rgba(255,255,255,.45);--stu:#2d4f8f;--stu-bg:#e6edf9;--tm:#1f5c4a;--tm-bg:#e3eee8}
+body{--hdr:var(--brand)}   /* 테마 클래스가 body에 붙으므로 body에서 계산 */
+:root{--hdr-ink:#fff;--hdr-line:rgba(255,255,255,.45);--stu:#2d4f8f;--stu-bg:#e6edf9;--tm:#1f5c4a;--tm-bg:#e3eee8}
 header,.mon-h{background:var(--hdr) !important;color:var(--hdr-ink) !important}
 header .nav a,header .tb,.mon-h button{color:var(--hdr-ink) !important;border-color:var(--hdr-line) !important}
 .bar{background:var(--hdr-line) !important} .bar i{background:var(--hdr-ink) !important}
