@@ -351,6 +351,7 @@ function oldMsg(){   // 오늘 계획이 아닐 때 노란 띠: 그날 탭이 �
   var t = realToday();
   if (PICKED && PICKED.g === D.date) return fmtDay(PICKED.w).replace(/\(.\)$/,'')+'은 계획이 없어 '+fmtDay(D.date)+' 계획을 보여 줍니다';
   if (D.date < t && (!N.next || N.next > t)) return '오늘('+fmtDay(t).replace(/\(.\)$/,'')+')은 계획이 없어 '+fmtDay(D.date)+' 계획을 보여 줍니다';
+  if (D.date > t && !N.prev) return '아직 새 학년도 계획 전입니다 · 첫 계획 '+fmtDay(D.date);
   return '오늘이 아닌 '+fmtDay(D.date)+' 계획입니다';
 }
 function linkify(t){ return String(t==null?'':t).split(URL_RE).map(function(p, i){ return i % 2 ? urlA(p) : esc(p); }).join(''); }
