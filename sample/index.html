@@ -757,7 +757,7 @@ function markExp(){ var ds=document.querySelectorAll('details.it'); for(var i=0;
 function fitRoll(){ var s=document.querySelector('.row.roll span'); if(!s) return; var f=12.5; s.style.fontSize=f+'px'; while(s.offsetHeight>f*1.9 && f>10){ f-=0.5; s.style.fontSize=f+'px'; } }
 window.addEventListener('resize', fitRoll);
 var _render = render; render = function(){ _render(); markExp(); fitRoll(); clearTimeout(edPrefetch.tm); var t = D && D.date; edPrefetch.tm = setTimeout(function(){ edPrefetch(t); }, 1500); };
-markExp(); fitRoll();
+markExp(); fitRoll(); if (D) edPrefetch.tm = setTimeout(function(){ edPrefetch(D && D.date); }, 1500);   // 휴대폰에 저장된 날로 바로 열린 경우에도 미리 받아 둠
 document.addEventListener('click', function(e){ var s = e.target.closest && e.target.closest('details.it.noexp > summary'); if(s) e.preventDefault(); }, true);
 </script>
 </body>
