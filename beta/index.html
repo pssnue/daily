@@ -465,10 +465,10 @@ function inApi(q){
 }
 function edBody(h){ document.getElementById('s4b').innerHTML = h; }
 function edMsg(t, cls){ return t ? '<div class="msg ' + (cls||'') + '">' + esc(t) + '</div>' : ''; }
-/* 입력 창 빠르게: 이 휴대폰에서 입력을 해 본 사람만, 보고 있는 날의 입력 자료를 뒤에서 미리 받아 둠 */
+/* 입력 창 빠르게: 보고 있는 날의 입력 자료를 뒤에서 미리 받아 둠 (누구나, 같은 날은 1분에 한 번만) */
 var EDC = {};
 function edPrefetch(tab){
-  if (!tab || !lsGet('edName')) return;
+  if (!tab || document.hidden) return;
   var c = EDC[tab]; if (c && Date.now() - c.at < 60000) return;
   var st = Date.now();
   EDC[tab] = { d: c && c.d, at: st };
