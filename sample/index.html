@@ -153,6 +153,7 @@ details.it summary{padding:9px 14px;gap:9px;align-items:flex-start}
   .row.roll i{font-style:normal;white-space:nowrap}   /* 재적 줄: 글자 작게, '돌봄 25·25'처럼 묶음 안에서는 줄을 안 바꿈 */
 mark{white-space:nowrap}
 .sch div{min-width:0} .sch .tag{white-space:normal}   /* 다가오는 일정: 긴 글·비고가 오른쪽으로 삐져나가지 않게 */
+.it .tag,.md .tag{white-space:normal;word-break:keep-all;-webkit-box-decoration-break:clone;box-decoration-break:clone}   /* 안내·월중 행사의 긴 비고도 화면 밖으로 나가지 않게 줄바꿈 */
 .empty{padding:6px 14px 12px;font-size:13.5px;color:#8a948e}
 /* 펼치기 없앰: 세부 내용을 처음부터 모두 보여 줌 */
 .t em{display:block;-webkit-line-clamp:unset;overflow:visible}
@@ -543,7 +544,7 @@ function edForm(i){
   if (!it) setTimeout(function(){ var t = document.getElementById('eTitle'); if (t) t.focus(); }, 50);
 }
 function edVal(id){ var x = document.getElementById(id); return x ? x.value : ''; }
-var TIME_OK = /^\d{1,2}:\d{2}(\s*~\s*(\d{1,2}:\d{2})?)?$/;
+var TIME_OK = /^([01]?\d|2[0-3]):[0-5]\d(\s*~\s*(([01]?\d|2[0-3]):[0-5]\d)?)?$/;   // 0:00~23:59만
 /* 시트의 한 줄 → 보기 화면 항목 모양 (저장 전에 화면을 먼저 바꿔 두는 데 씀, 진짜 자료가 오면 바꿔 끼움) */
 function edView(who, time, title, body, note){
   var m = String(title).trim().match(/^\[(.+?)\]\s*(.*)$/);
@@ -592,7 +593,7 @@ function edSave(action){
   inApi('api=save&op=' + encodeURIComponent(JSON.stringify(op))).then(function(r){
     if (r.conflict) {
       if (back) { P = JSON.parse(back); D = P.data; N = P.nav; cache[op.tab] = P; render(); }
-      edToast('저장하지 못했습니다', 'bad'); edList(r, r.conflict); document.getElementById('s4').classList.add('on'); return;
+      edToast('저장하지 못했습니다', 'bad'); edList(r, r.conflict); document.getElementById('s4').classList.add('on'); edRefresh(op.tab); return;   // 뒤 화면도 다른 분이 고친 내용으로
     }
     edToast(action === 'delete' ? '지웠습니다' : '저장했습니다', 'good');
     edList(r); EDC[op.tab] = { d: r, at: Date.now(), fresh: 1 };
