@@ -313,8 +313,8 @@ var google = { script: {
     ['getDay','getAround','getMonth'].forEach(function(fn){
       r[fn] = function(arg){
         apiCall(fn, arg).then(function(j){
-          if(fn==='getDay'){ lsSet('day:'+(arg||'today'), j); if(j && j.data){ lsSet('day:'+j.data.date, j); FETCHED[j.data.date]=Date.now(); } }
-          if(fn==='getAround' && j && j.days) Object.keys(j.days).forEach(function(k){ FETCHED[k]=Date.now(); });
+          if(fn==='getDay'){ lsSet('day:'+(arg||'today'), j); if(j && j.data){ lsSet('day:'+j.data.date, j); FETCHED[j.data.date]=Date.now(); if(j.mon) lsSet('mon:'+j.data.date, j.mon); } }
+          if(fn==='getAround' && j && j.days) Object.keys(j.days).forEach(function(k){ FETCHED[k]=Date.now(); if(j.days[k] && j.days[k].mon) lsSet('mon:'+k, j.days[k].mon); });
           if(ok) ok(j);
         }, function(e){ if(bad) bad(e); });
       };
@@ -369,14 +369,21 @@ document.addEventListener('click', function(e){
 /* 월중 행사 합치기: 홈페이지·시트 월중 행사에 넣은 일정이 그날 화면과 다가오는 일정에 꼭 보이게 (같은 일정은 한 번만) */
 function evNm(t){ return String(t||'').replace(/\([^)]*\)|\[[^\]]*\]/g,'').replace(/제?\d+차|[\s·,]/g,''); }
 function evSame(a,b){ a=evNm(a); b=evNm(b); if(!a||!b) return false; if(a===b) return true; var x=a.length<b.length?a:b, y=x===a?b:a; if(x.length>=4&&y.indexOf(x)>=0) return true; var n=0; for(var i=0;i<x.length-1;i++) if(y.indexOf(x.slice(i,i+2))>=0) n++; return x.length>5&&n/(x.length-1)>=.7; }
+function curMon(){   // 보고 있는 날의 월중 행사 (화면을 다시 그리는 길이 여러 가지라 그날 받은 자료에서 찾음)
+  var c = D && cache[D.date];
+  if (c && c.mon) return c.mon;
+  if (P && P.mon && P.data && D && P.data.date === D.date) return P.mon;
+  return D ? lsGet('mon:' + D.date) : null;   // 서버가 잠깐 못 읽어 빈 채로 왔으면 마지막으로 받은 것을 씀
+}
 function monToday(){
-  var L = (P && P.mon && P.mon.today) || [];
+  var M = curMon(), L = (M && M.today) || [];
   return L.filter(function(t){ return !D.items.some(function(it){ return evSame(t, it.title) || evSame(t, (it.kind?'['+it.kind+'] ':'')+it.title); }); });
 }
 function schedRows(){
   var rows = (D.schedule||[]).map(function(s){ return { date: s.date, lines: s.lines.slice(), note: s.note }; });
   var key = function(md){ var m = String(md).match(/(\d{1,2})\.\s?(\d{1,2})/); if(!m) return 9999; var mo=+m[1], cur=+D.date.slice(5,7); return ((mo<cur-6)?mo+12:mo)*100 + (+m[2]); };
-  ((P && P.mon && P.mon.next) || []).forEach(function(x){
+  var M = curMon();
+  ((M && M.next) || []).forEach(function(x){
     var md = (+x.date.slice(5,7))+'.'+(+x.date.slice(8,10)), k = key(md);
     var row = rows.filter(function(r){ return key(r.date) === k; })[0];
     if(!row){ row = { date: md+'.('+WD[new Date(+x.date.slice(0,4), +x.date.slice(5,7)-1, +x.date.slice(8,10)).getDay()]+')', lines: [], note: '' }; rows.push(row); }
