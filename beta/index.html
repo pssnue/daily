@@ -339,8 +339,8 @@ document.addEventListener('click', function(e){
   if (!(e.target.closest && e.target.closest('header .school'))) return;
   var now = Date.now(); if (now - EGG.t > 3000) EGG.n = 0; EGG.t = now;
   if (++EGG.n < 7) return; EGG.n = 0;
-  document.getElementById('s6b').innerHTML = '<b>2027 일일업무 계획</b><div class="who">하창용 선생님이 만들었어요</div>'+
-    '<p>부설초 선생님들의 하루가<br>조금 더 가벼워지길 바랍니다 🌱</p><small>'+esc(APP_VER)+' · 2026년 12월</small><br><a class="ver" data-s5open>업데이트 기록 보기</a>';
+  document.getElementById('s6b').innerHTML = '<b>2027 일일업무 계획</b><div class="who">제작자: 하창용</div>'+
+    '<p>다별회 1기<br>김연진 · 강상희 · 조형미 · 이신형<br>전요한 · 하창용 · 오진태 · 정휘성</p><small>'+esc(APP_VER)+' · 2026년 12월</small><br><a class="ver" data-s5open>업데이트 기록 보기</a>';
   document.getElementById('s6').classList.add('on');
   var box = document.createElement('div'); box.className = 'egg'; var em = ['🎉','🌸','⭐','💙','🍀','🎈'];
   for (var i = 0; i < 28; i++) { var x = document.createElement('i'); x.textContent = em[i % em.length]; x.style.left = (Math.random()*96)+'%'; x.style.animationDelay = (Math.random()*0.9)+'s'; box.appendChild(x); }
