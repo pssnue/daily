@@ -87,6 +87,15 @@
   .row span{color:#34413a}
   .note a{color:var(--brand);font-weight:700;text-decoration:underline;cursor:pointer}
   .note{text-align:center;font-size:10.5px;color:var(--sub);margin-top:6px}
+  .note .ver{display:inline-block;margin-top:5px;color:var(--sub);text-decoration:underline;text-underline-offset:2px;cursor:pointer;opacity:.75}
+  .cl{max-height:62vh;overflow:auto;-webkit-overflow-scrolling:touch}
+  .cl h4{margin:12px 0 3px;font-size:13px} .cl h4:first-child{margin-top:2px} .cl h4 small{font-weight:500;color:var(--sub);margin-left:4px}
+  .cl p{margin:2px 0;font-size:12.5px;line-height:1.5}
+  .egg-msg{text-align:center;line-height:1.7} .egg-msg b{font-size:17px} .egg-msg .who{font-size:15px;margin:6px 0} .egg-msg small{color:var(--sub)}
+  .egg{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+  .egg i{position:absolute;top:-40px;font-style:normal;font-size:22px;animation:eggfall 2.8s linear forwards}
+  @keyframes eggfall{to{transform:translateY(112vh) rotate(320deg)}}
+  @media (prefers-reduced-motion:reduce){.egg{display:none}}
 
   .sheet{position:fixed;inset:0;background:rgba(20,26,23,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
   .sheet.on{display:flex}
@@ -254,6 +263,8 @@ details.it,details.it summary{outline:none;-webkit-tap-highlight-color:transpare
 <div class="sheet" id="s3"><div class="pn"><h3><span id="s3t">오늘 출장</span> <button data-x>✕</button></h3><div id="s3b"></div></div></div>
 <div class="sheet" id="s4"><div class="pn ed"><h3><span id="s4t">안내 고치기</span> <button data-x>✕</button></h3><div id="s4b"></div></div></div>
 <div class="sheet" id="s2"><div class="pn"><h3>업무 상시 안내 <button data-x>✕</button></h3><div id="s2b"></div></div></div>
+<div class="sheet" id="s5"><div class="pn"><h3>업데이트 기록 <button data-x>✕</button></h3><div id="s5b" class="cl"></div></div></div>
+<div class="sheet" id="s6"><div class="pn"><h3>🎉 찾으셨네요! <button data-x>✕</button></h3><div id="s6b" class="egg-msg"></div></div></div>
 <script>
 /* ── 깃허브 판: 화면은 여기(깃허브)서 그리고, 자료는 앱스스크립트에서 JSON으로만 받아 옴 ──
    ∘(자료 주소) 아래 API 한 줄 — 앱스스크립트 웹앱 주소가 바뀌면 이 줄만 고침
@@ -311,6 +322,38 @@ var P = SAVED ? SAVED : { shell: true, want: WANT };
 var SPLASH = (document.querySelector('#app .splash') || {}).outerHTML || '';
 var D = P.shell ? null : P.data, N = P.shell ? null : P.nav;
 var cache = {}; if (D) cache[D.date] = P;
+/* ── 업데이트 기록: 버전을 올릴 때 맨 위에 한 줄 추가하고 APP_VER도 바꿈 (v1.0~v2.6은 12.24에 기록을 보고 붙인 번호) ── */
+var APP_VER = 'v2.7';
+var CHANGES = [
+  ['v2.7', '2026.12.24', ['맨 아래 버전 글씨를 누르면 이 업데이트 기록이 열림', '머리글에 숨은 재미 하나']],
+  ['v2.6', '2026.12.23', ['긴 비고가 화면 밖으로 잘리지 않고 줄바꿈', '같은 줄을 동시에 고쳐 저장이 막히면 뒤 화면도 바로 새 내용으로', '시간은 0:00~23:59만 받음', '(시트) 2027 학사일정 초안 반영 — 수업일 191일, 자율휴업일·2028 설날 바로잡음, 월중 행사 입력']],
+  ['v2.5', '2026.12.17', ['(시트 메뉴) \'이번 달로 넘기기\' → \'새 달 탭 만들기 (지난달 탭은 숨김)\'']],
+  ['v2.4', '2026.12.16', ['✏️ 입력 창 자료를 미리 받아 두어 누르면 바로 열림', '2026 예시 화면에도 입력 버튼']],
+  ['v2.3', '2026.12.12', ['월중 보기에 \'2월 신학기 준비\' 달', '그 주 아여발을 월~금 내내 표시', '새 학년도 첫 계획 전에는 첫 계획 날짜 안내', '2026 자료로 된 예시 화면 주소 따로 만듦']],
+  ['v2.2', '2026.12.12', ['좁은 휴대폰에서 머리글 크기 자동 맞춤', '안내·다가오는 일정의 링크를 눌러 열기', '입력하는 중 방향키로 날짜가 넘어가지 않게', '날짜가 바뀐 뒤 다시 열면 오늘 계획으로', '월중 보기는 학년도 안에서만']],
+  ['v2.1', '2026.12.11', ['화면 안에서 바로 안내 고치기 — 저장하면 곧바로 반영', '보이는 순서 전체 → 교사 → 학생', '시간·세부 내용 입력 안내 쉽게']],
+  ['v2.0', '2026.12.11', ['남색 테마 기본, 휴대폰이 다크 모드면 어두운 테마']],
+  ['v1.5', '2026.12.10', ['깃허브 화면으로 옮겨 로딩이 빨라짐', '앞뒤 날 미리 받기, 다시 열 때 잠깐 교표, 돌아오면 새 내용 확인']],
+  ['v1.0', '~2026.12.9', ['2027판 첫 화면 (앱스스크립트 웹앱)', '시트 메뉴: 다음 수업일 탭 만들기·새 학년도 준비', '녹색·준비물실·책누리·아여발·이작전 명단 자동 연결']]
+];
+function clHtml(){ return CHANGES.map(function(c){ return '<h4>'+esc(c[0])+'<small>'+esc(c[1])+'</small></h4>'+c[2].map(function(l){ return '<p>· '+esc(l)+'</p>'; }).join(''); }).join(''); }
+/* 숨은 재미: 머리글 학교 이름을 3초 안에 7번 누르면 */
+var EGG = { n: 0, t: 0 };
+document.addEventListener('click', function(e){
+  if (!(e.target.closest && e.target.closest('header .school'))) return;
+  var now = Date.now(); if (now - EGG.t > 3000) EGG.n = 0; EGG.t = now;
+  if (++EGG.n < 7) return; EGG.n = 0;
+  document.getElementById('s6b').innerHTML = '<b>2027 일일업무 계획</b><div class="who">하창용 선생님이 만들었어요</div>'+
+    '<p>부설초 선생님들의 하루가<br>조금 더 가벼워지길 바랍니다 🌱</p><small>'+esc(APP_VER)+' · 2026년 12월</small><br><a class="ver" data-s5open>업데이트 기록 보기</a>';
+  document.getElementById('s6').classList.add('on');
+  var box = document.createElement('div'); box.className = 'egg'; var em = ['🎉','🌸','⭐','💙','🍀','🎈'];
+  for (var i = 0; i < 28; i++) { var x = document.createElement('i'); x.textContent = em[i % em.length]; x.style.left = (Math.random()*96)+'%'; x.style.animationDelay = (Math.random()*0.9)+'s'; box.appendChild(x); }
+  document.body.appendChild(box); setTimeout(function(){ box.remove(); }, 4200);
+});
+document.addEventListener('click', function(e){
+  if (!(e.target.closest && e.target.closest('[data-s5open]'))) return;
+  document.getElementById('s6').classList.remove('on'); document.getElementById('s5').classList.add('on');
+});
 var WD = ['일','월','화','수','목','금','토'];
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -425,12 +468,13 @@ function render(){
       esc(String(D.ayeoWeek.text).replace(/(\d-\d)\s*\/\s*/g,'$1 ').replace(/\s*[\/\n]\s*/g,' · '))+'</span></div>' : '')+
     (D.ijak2?'<div class="row"><b>📚 이작전</b><span>'+esc(D.ijak2.replace(/(\d-\d)\s*\/\s*/g,'$1 ').replace(/\s*[\/\n]\s*/g,' · '))+'</span></div>':'')+'<div class="row roll"><b>👥 재적</b><span><i><b>'+esc(D.rollSum)+'</b> ('+esc(roll)+')</i> <i>· 귀국 <b>'+esc(D.backSum)+'</b></i> <i>· 총 <b>'+esc(D.total)+'</b></i> <i>· 돌봄 '+esc(D.care.join('·'))+'</i></span></div></div>';
   h += '<div class="foot"><button data-s="s1">🧭 생활지도 중점</button><button data-s="s2">📌 업무 상시 안내</button></div>'+
-       '<div class="note">* 학사일정 운영상 변경될 수 있음</div>';
+       '<div class="note">* 학사일정 운영상 변경될 수 있음<br><a class="ver" data-s="s5">'+APP_VER+' · 업데이트 기록</a></div>';
   document.getElementById('app').innerHTML = h;
   bindNav();
 
   document.getElementById('s1b').innerHTML = D.guide.map(function(l){return '<p>· '+linkify(l)+'</p>';}).join('');
   document.getElementById('s2b').innerHTML = D.always.map(function(l){return '<p>· '+linkify(l)+'</p>';}).join('');
+  document.getElementById('s5b').innerHTML = clHtml();
   document.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){document.getElementById(b.dataset.s).classList.add('on');};});
   var its=[].slice.call(document.querySelectorAll('details.it'));
   its.forEach(function(d){d.addEventListener('toggle',function(){if(d.open)its.forEach(function(o){if(o!==d)o.open=false;});});});
