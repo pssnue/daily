@@ -87,6 +87,7 @@
   .row span{color:#34413a}
   .note a{color:var(--brand);font-weight:700;text-decoration:underline;cursor:pointer}
   .note{text-align:center;font-size:10.5px;color:var(--sub);margin-top:6px}
+  .mt .mtl{padding:2px 12px 10px;font-size:14px;line-height:1.55}
   .note .ver{display:inline-block;margin-top:5px;color:var(--sub);text-decoration:underline;text-underline-offset:2px;cursor:pointer;opacity:.75}
   .cl{max-height:62vh;overflow:auto;-webkit-overflow-scrolling:touch}
   .cl h4{margin:12px 0 3px;font-size:13px} .cl h4:first-child{margin-top:2px} .cl h4 small{font-weight:500;color:var(--sub);margin-left:4px}
@@ -319,8 +320,9 @@ var SPLASH = (document.querySelector('#app .splash') || {}).outerHTML || '';
 var D = P.shell ? null : P.data, N = P.shell ? null : P.nav;
 var cache = {}; if (D) cache[D.date] = P;
 /* ── 업데이트 기록: 선생님들이 쓰는 기능만 적음(기술 용어 없이). 버전을 올릴 때 맨 위에 한 줄 추가하고 APP_VER도 바꿈 (v1.0~v2.1은 12.24에 지난 기록을 보고 붙인 번호) ── */
-var APP_VER = 'v2.2';
+var APP_VER = 'v2.3';
 var CHANGES = [
+  ['v2.3', '2026.12.24', ['홈페이지나 월중 행사 계획에 적은 행사가 그날 화면(📅 오늘 학교 행사)과 다가오는 일정에 바로 나옴', '여러 날 이어지는 행사는 기간 중 날마다 보임', '같은 일정이 두 번 나오지 않게 정리함']],
   ['v2.2', '2026.12.24', ['화면 맨 아래 버전 글씨를 누르면 업데이트 기록을 볼 수 있음']],
   ['v2.1', '2026.12.23', ['긴 비고도 화면 안에서 줄이 바뀌어 끝까지 보임', '같은 안내를 여러 분이 동시에 고쳐 저장이 막히면 화면이 바로 새 내용으로 바뀜', '시간을 잘못 적으면(예: 25:00) 저장 전에 알려 줌', '수업일수·휴업일·월중 행사를 2027 학사일정(초안)에 맞춤']],
   ['v2.0', '2026.12.16', ['✏️ 입력을 누르면 기존 안내와 입력 창이 바로 열림']],
@@ -353,6 +355,24 @@ document.addEventListener('click', function(e){
   if (!(e.target.closest && e.target.closest('[data-s5open]'))) return;
   document.getElementById('s6').classList.remove('on'); document.getElementById('s5').classList.add('on');
 });
+/* 월중 행사 합치기: 홈페이지·시트 월중 행사에 넣은 일정이 그날 화면과 다가오는 일정에 꼭 보이게 (같은 일정은 한 번만) */
+function evNm(t){ return String(t||'').replace(/\([^)]*\)|\[[^\]]*\]/g,'').replace(/제?\d+차|[\s·,]/g,''); }
+function evSame(a,b){ a=evNm(a); b=evNm(b); if(!a||!b) return false; if(a===b) return true; var x=a.length<b.length?a:b, y=x===a?b:a; if(x.length>=4&&y.indexOf(x)>=0) return true; var n=0; for(var i=0;i<x.length-1;i++) if(y.indexOf(x.slice(i,i+2))>=0) n++; return x.length>5&&n/(x.length-1)>=.7; }
+function monToday(){
+  var L = (P && P.mon && P.mon.today) || [];
+  return L.filter(function(t){ return !D.items.some(function(it){ return evSame(t, it.title) || evSame(t, (it.kind?'['+it.kind+'] ':'')+it.title); }); });
+}
+function schedRows(){
+  var rows = (D.schedule||[]).map(function(s){ return { date: s.date, lines: s.lines.slice(), note: s.note }; });
+  var key = function(md){ var m = String(md).match(/(\d{1,2})\.\s?(\d{1,2})/); if(!m) return 9999; var mo=+m[1], cur=+D.date.slice(5,7); return ((mo<cur-6)?mo+12:mo)*100 + (+m[2]); };
+  ((P && P.mon && P.mon.next) || []).forEach(function(x){
+    var md = (+x.date.slice(5,7))+'.'+(+x.date.slice(8,10)), k = key(md);
+    var row = rows.filter(function(r){ return key(r.date) === k; })[0];
+    if(!row){ row = { date: md+'.('+WD[new Date(+x.date.slice(0,4), +x.date.slice(5,7)-1, +x.date.slice(8,10)).getDay()]+')', lines: [], note: '' }; rows.push(row); }
+    x.lines.forEach(function(l){ if(!row.lines.some(function(o){ return evSame(o, l) || o.indexOf(l) >= 0; })) row.lines.push(l); });
+  });
+  return rows.filter(function(r){ return r.lines.length || r.note; }).sort(function(a,b){ return key(a.date) - key(b.date); });
+}
 var WD = ['일','월','화','수','목','금','토'];
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -436,6 +456,8 @@ function render(){
     (D.warning?'<div class="pill warn">🔒 '+esc(D.warning)+'</div>':'')+
     tripPill()+'</div>';
 
+  var mt = monToday();
+  if (mt.length) h += '<div class="box mt"><div class="box-h">📅 오늘 학교 행사</div><div class="mtl">'+mt.map(linkify).join(' · ')+'</div></div>';
   h += '<div class="box"><div class="box-h">📋 주요 안내 사항 </div>';
   if(!D.items.length) h += '<div class="empty">'+(N.isToday?'오늘':'이날')+' 등록된 안내가 없습니다</div>';
   viewItems().forEach(function(it){
@@ -447,9 +469,10 @@ function render(){
   });
   h += '</div>';
 
-  if(D.schedule.length){
+  var SR = schedRows();
+  if(SR.length){
     h += '<div class="box"><div class="box-h">🗓️ 다가오는 일정</div><div class="sch">';
-    D.schedule.forEach(function(s){
+    SR.forEach(function(s){
       var m = s.date.match(/^(\d{1,2}\.\s?\d{1,2})\.?\s?\(?([월화수목금토일])?/);
       h += '<div class="d">'+esc(m?m[1].replace(/\s/g,''):s.date)+'<span>'+(m?(m[2]||wd(m[1])):'')+'</span></div>'+
         '<div>'+s.lines.map(linkify).join(' · ')+(s.note?'<span class="tag">'+esc(s.note)+'</span>':'')+'</div>';
