@@ -87,7 +87,9 @@
   .row span{color:#34413a}
   .note a{color:var(--brand);font-weight:700;text-decoration:underline;cursor:pointer}
   .note{text-align:center;font-size:10.5px;color:var(--sub);margin-top:6px}
-  .mt .mtl{padding:2px 12px 10px;font-size:14px;line-height:1.55}
+  .mt .mtl{padding:2px 12px 10px;font-size:14px;line-height:1.45}
+  .ln{display:block}   /* 월중 학교 계획·다가오는 일정: 행사마다 한 줄 */
+  .mtl .ln+.ln{margin-top:3px}
   .note .ver{display:inline-block;margin-top:5px;color:var(--sub);text-decoration:underline;text-underline-offset:2px;cursor:pointer;opacity:.75}
   .cl{max-height:62vh;overflow:auto;-webkit-overflow-scrolling:touch}
   .cl h4{margin:12px 0 3px;font-size:13px} .cl h4:first-child{margin-top:2px} .cl h4 small{font-weight:500;color:var(--sub);margin-left:4px}
@@ -331,7 +333,7 @@ var cache = {}; if (D) cache[D.date] = P;
 /* ── 업데이트 기록: 선생님들이 쓰는 기능만 적음(기술 용어 없이). 버전을 올릴 때 맨 위에 한 줄 추가하고 APP_VER도 바꿈 (v1.0~v2.1은 12.24에 지난 기록을 보고 붙인 번호) ── */
 var APP_VER = 'v2.3';
 var CHANGES = [
-  ['v2.3', '2026.12.24', ['홈페이지나 월중 행사 계획에 적은 행사가 그날 화면(📅 오늘 학교 행사)과 다가오는 일정에 바로 나옴', '여러 날 이어지는 행사는 기간 중 날마다 보임', '같은 일정이 두 번 나오지 않게 정리함', '여러 분이 한꺼번에 열어도 끊기지 않게 다시 받기 기능을 넣음', '휴대폰과 홈페이지에서 같은 날에 동시에 안내를 넣어도 둘 다 남음']],
+  ['v2.3', '2026.12.25', ['홈페이지나 월중 행사 계획에 적은 행사가 그날 화면(📅 월중 학교 계획)과 다가오는 일정에 바로 나옴', '월중 학교 계획과 다가오는 일정은 행사마다 한 줄씩 보임', '여러 날 이어지는 행사는 기간 중 날마다 보임', '같은 일정이 두 번 나오지 않게 정리함', '여러 분이 한꺼번에 열어도 끊기지 않게 다시 받기 기능을 넣음', '휴대폰과 홈페이지에서 같은 날에 동시에 안내를 넣어도 둘 다 남음']],
   ['v2.2', '2026.12.24', ['화면 맨 아래 버전 글씨를 누르면 업데이트 기록을 볼 수 있음']],
   ['v2.1', '2026.12.23', ['긴 비고도 화면 안에서 줄이 바뀌어 끝까지 보임', '같은 안내를 여러 분이 동시에 고쳐 저장이 막히면 화면이 바로 새 내용으로 바뀜', '시간을 잘못 적으면(예: 25:00) 저장 전에 알려 줌', '수업일수·휴업일·월중 행사를 2027 학사일정(초안)에 맞춤']],
   ['v2.0', '2026.12.16', ['✏️ 입력을 누르면 기존 안내와 입력 창이 바로 열림']],
@@ -466,7 +468,7 @@ function render(){
     tripPill()+'</div>';
 
   var mt = monToday();
-  if (mt.length) h += '<div class="box mt"><div class="box-h">📅 오늘 학교 행사</div><div class="mtl">'+mt.map(linkify).join(' · ')+'</div></div>';
+  if (mt.length) h += '<div class="box mt"><div class="box-h">📅 월중 학교 계획</div><div class="mtl">'+mt.map(function(t){ return '<span class="ln">'+linkify(t)+'</span>'; }).join('')+'</div></div>';
   h += '<div class="box"><div class="box-h">📋 주요 안내 사항 </div>';
   if(!D.items.length) h += '<div class="empty">'+(N.isToday?'오늘':'이날')+' 등록된 안내가 없습니다</div>';
   viewItems().forEach(function(it){
@@ -484,7 +486,7 @@ function render(){
     SR.forEach(function(s){
       var m = s.date.match(/^(\d{1,2}\.\s?\d{1,2})\.?\s?\(?([월화수목금토일])?/);
       h += '<div class="d">'+esc(m?m[1].replace(/\s/g,''):s.date)+'<span>'+(m?(m[2]||wd(m[1])):'')+'</span></div>'+
-        '<div>'+s.lines.map(linkify).join(' · ')+(s.note?'<span class="tag">'+esc(s.note)+'</span>':'')+'</div>';
+        '<div>'+s.lines.map(function(t){ return '<span class="ln">'+linkify(t)+'</span>'; }).join('')+(s.note?'<span class="tag">'+esc(s.note)+'</span>':'')+'</div>';
     });
     h += '</div></div>';
   }
