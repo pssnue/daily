@@ -335,8 +335,9 @@ var SPLASH = (document.querySelector('#app .splash') || {}).outerHTML || '';
 var D = P.shell ? null : P.data, N = P.shell ? null : P.nav;
 var cache = {}; if (D) cache[D.date] = P;
 /* ── 업데이트 기록: 선생님들이 쓰는 기능만 적음(기술 용어 없이). 버전을 올릴 때 맨 위에 한 줄 추가하고 APP_VER도 바꿈 (v1.0~v2.1은 12.24에 지난 기록을 보고 붙인 번호) ── */
-var APP_VER = 'v2.7';
+var APP_VER = 'v2.8';
 var CHANGES = [
+  ['v2.8', '2026.12.25', ['화면을 켜 둔 채 보고 있어도 1분쯤마다 바뀐 내용으로 저절로 바뀜 (펼쳐 둔 안내와 보던 위치는 그대로)']],
   ['v2.7', '2026.12.25', ['여러 날 하는 행사는 첫날에도 \'교내발명품경진대회 (3.3.~4.3.)\'처럼 기간이 같은 모양으로 보임']],
   ['v2.6', '2026.12.25', ['9:00~8:00처럼 끝나는 시간이 시작보다 빠르면 저장 전에 알려 줌']],
   ['v2.5', '2026.12.25', ['인터넷이 잠시 끊겨 다른 날로 못 넘어가면 안내 문구가 뜸', '(4-1,2)처럼 반 번호 가운데서 줄이 바뀌지 않게 함', '시트에서 날짜 탭 이름을 2027-4-30처럼 잘못 고쳐도 2027-04-30으로 자동으로 바로잡아 휴대폰에서 그날이 빠지지 않음']],
@@ -553,6 +554,13 @@ document.addEventListener('visibilitychange', function(){
   if (hiddenAt && Date.now() - hiddenAt > 15000 && D) { FETCHED = {}; revalidate(D.date); if (N) { revalidate(N.prev); revalidate(N.next); } }
 });
 window.addEventListener('pageshow', function(e){ if (e.persisted && dayChanged()) return; if (e.persisted && D) { FETCHED = {}; revalidate(D.date); } });
+/* 화면을 켜 둔 채 보고 있어도 1분쯤마다 바뀐 내용을 확인 (입력 창·월중 행사 창이 열려 있으면 건너뜀) */
+setTimeout(function tick(){
+  setTimeout(tick, 60000);
+  if (document.hidden || !D || busy || dayChanged()) return;
+  if (document.querySelector('.sheet.on') || document.getElementById('mon').classList.contains('on')) return;
+  FETCHED[D.date] = 0; revalidate(D.date);
+}, 45000 + Math.random() * 30000);
 /* ✏️ 입력: 이 화면 안에서 그날 '주요 안내 사항'을 고치기·추가·삭제 (시트에 쓰는 일은 입력 앱 창구가 맡음) */
 var ED = { tab:'', day:null };
 function inApi(q){
@@ -717,7 +725,11 @@ function fresh(p){
   if (!p || !p.data) return;
   var k = p.data.date, was = STALE[k], old = cache[k];
   cache[k] = p; delete STALE[k];
-  if (D && D.date === k && old && JSON.stringify(old) !== JSON.stringify(p)) { P=p; D=p.data; N=p.nav; render(); }   // 보고 있는 날이 바뀌었으면 다시 그림
+  if (D && D.date === k && old && JSON.stringify(old) !== JSON.stringify(p)) {   // 보고 있는 날이 바뀌었으면 다시 그림 (펼쳐 둔 안내와 스크롤 위치는 그대로)
+    var op = [].map.call(document.querySelectorAll('details.it'), function(x){ return x.open; }), y = window.scrollY;
+    P=p; D=p.data; N=p.nav; render();
+    var ds = document.querySelectorAll('details.it'); op.forEach(function(o, i){ if (o && ds[i]) ds[i].open = true; }); window.scrollTo(0, y);
+  }
 }
 /* 다시 열 때도 학교 로고를 잠깐(0.3초) 보여 준 뒤 흐리게 사라짐 */
 (function(){ if(!SAVED) return; var sp=document.createElement('div'); sp.className='logo-ov'; sp.innerHTML=SPLASH; document.body.appendChild(sp);
