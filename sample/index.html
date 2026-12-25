@@ -335,8 +335,9 @@ var SPLASH = (document.querySelector('#app .splash') || {}).outerHTML || '';
 var D = P.shell ? null : P.data, N = P.shell ? null : P.nav;
 var cache = {}; if (D) cache[D.date] = P;
 /* ── 업데이트 기록: 선생님들이 쓰는 기능만 적음(기술 용어 없이). 버전을 올릴 때 맨 위에 한 줄 추가하고 APP_VER도 바꿈 (v1.0~v2.1은 12.24에 지난 기록을 보고 붙인 번호) ── */
-var APP_VER = 'v2.4';
+var APP_VER = 'v2.5';
 var CHANGES = [
+  ['v2.5', '2026.12.25', ['인터넷이 잠시 끊겨 다른 날로 못 넘어가면 안내 문구가 뜸', '(4-1,2)처럼 반 번호 가운데서 줄이 바뀌지 않게 함', '시트에서 날짜 탭 이름을 2027-4-30처럼 잘못 고쳐도 2027-04-30으로 자동으로 바로잡아 휴대폰에서 그날이 빠지지 않음']],
   ['v2.4', '2026.12.25', ['여러 분이 한꺼번에 안내를 고치는 중에도 화면이 더 빨리 열림 (고친 날짜만 새로 읽음)', '앞뒤 날짜를 미리 받아 두는 일이 빨라짐 (여러 분이 함께 열어도 1초 남짓)', '= + @ - 로 시작하는 제목을 휴대폰에서 고쳐도 글자가 그대로 남음']],
   ['v2.3', '2026.12.25', ['홈페이지나 월중 행사 계획에 적은 행사가 그날 화면(📅 월중 학교 계획)과 다가오는 일정에 바로 나옴', '월중 학교 계획과 다가오는 일정은 행사마다 한 줄씩 보임', '여러 날 이어지는 행사는 기간 중 날마다 보임', '같은 일정이 두 번 나오지 않게 정리함', '여러 분이 한꺼번에 열어도 끊기지 않게 다시 받기 기능을 넣음', '휴대폰과 홈페이지에서 같은 날에 동시에 안내를 넣어도 둘 다 남음']],
   ['v2.2', '2026.12.24', ['화면 맨 아래 버전 글씨를 누르면 업데이트 기록을 볼 수 있음']],
@@ -444,7 +445,7 @@ function oldMsg(){   // 오늘 계획이 아닐 때 노란 띠: 그날 탭이 �
   if (D.date > t && !N.prev) return '아직 새 학년도 계획 전입니다 · 첫 계획 '+fmtDay(D.date);
   return '오늘이 아닌 '+fmtDay(D.date)+' 계획입니다';
 }
-function linkify(t){ return String(t==null?'':t).split(URL_RE).map(function(p, i){ return i % 2 ? urlA(p) : esc(p); }).join(''); }
+function linkify(t){ return String(t==null?'':t).split(URL_RE).map(function(p, i){ return i % 2 ? urlA(p) : esc(p).replace(/(\d)-(\d)/g, '$1\u2060-\u2060$2'); }).join(''); }   // (4-1,2)처럼 반 번호 가운데서 줄이 안 바뀌게
 function tripPill(){
   var st = document.getElementById('s3t'); if (st) st.textContent = (N.isToday ? '오늘' : fmtDay(D.date)) + ' 출장';
   if(!D.trip.length) return '<div class="pill trip">✈️ 출장 <span>없음</span></div>';
@@ -761,7 +762,7 @@ function go(name, dir){
   if(lo && cache[lo].nav.next && cache[lo].nav.next>name){ show(cache[lo]); revalidate(lo); return; }   // 주말 등 탭 없는 날
   app.style.opacity='.4';
   google.script.run.withSuccessHandler(show)
-    .withFailureHandler(function(){ busy=false; app.style.opacity='1'; }).getDay(name);
+    .withFailureHandler(function(){ busy=false; app.style.opacity='1'; toast('연결이 잠시 끊겨 못 불러왔습니다. 다시 눌러 주세요.'); }).getDay(name);
 }
 // 앞뒤 날짜를 미리 받아 두어 넘길 때 바로 보이게
 var around = {};
