@@ -216,7 +216,7 @@ header .nav a,header .tb,.mon-h button{color:var(--hdr-ink) !important;border-co
 .ed .ei{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 2px;font:inherit;color:inherit;cursor:pointer}
 .ed .ei b{font-size:14px} .ed .ei small{display:block;color:var(--sub);font-size:12px;margin-top:2px;white-space:pre-line;max-height:3.2em;overflow:hidden}
 .ed .ei .w{flex:none;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;background:var(--all-bg);color:var(--all)}
-.ed .eadd{width:100%;margin-top:12px;padding:11px;border:0;border-radius:10px;background:var(--hdr);color:var(--hdr-ink);font:inherit;font-weight:700;cursor:pointer}
+.ed .eadd{width:100%;margin-top:12px;padding:11px;border:0;border-radius:10px;background:var(--hdr);color:var(--hdr-ink);font:inherit;font-weight:700;cursor:pointer}.ed .eh{margin:18px 2px 6px;font-size:15px;font-weight:700;color:var(--ink)}
 .ed label.f{display:block;margin-top:10px;font-size:12px;font-weight:700;color:var(--sub)}
 .ed label.f input,.ed label.f select,.ed label.f textarea{display:block;width:100%;margin-top:4px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:15px;color:inherit;background:var(--card,#fff)}
 .ed label.f textarea{min-height:92px;resize:vertical}
@@ -335,8 +335,9 @@ var SPLASH = (document.querySelector('#app .splash') || {}).outerHTML || '';
 var D = P.shell ? null : P.data, N = P.shell ? null : P.nav;
 var cache = {}; if (D) cache[D.date] = P;
 /* ── 업데이트 기록: 선생님들이 쓰는 기능만 적음(기술 용어 없이). 버전을 올릴 때 맨 위에 한 줄 추가하고 APP_VER도 바꿈 (v1.0~v2.1은 12.24에 지난 기록을 보고 붙인 번호) ── */
-var APP_VER = 'v2.8';
+var APP_VER = 'v2.9';
 var CHANGES = [
+  ['v2.9', '2026.12.26', ['✏️ 입력에서 출장도 넣고 고치고 지울 수 있음 (이름·시간·장소)']],
   ['v2.8', '2026.12.25', ['화면을 켜 둔 채 보고 있어도 1분쯤마다 바뀐 내용으로 저절로 바뀜 (펼쳐 둔 안내와 보던 위치는 그대로)']],
   ['v2.7', '2026.12.25', ['여러 날 하는 행사는 첫날에도 \'교내발명품경진대회 (3.3.~4.3.)\'처럼 기간이 같은 모양으로 보임']],
   ['v2.6', '2026.12.25', ['9:00~8:00처럼 끝나는 시간이 시작보다 빠르면 저장 전에 알려 줌']],
@@ -621,7 +622,17 @@ function edList(d, note, cls){
       (it.time ? esc(it.time) + ' ' : '') + esc(it.title || '(제목 없음)') + '</b>' + (it.body ? '<small>' + esc(edNoTime(it.body, it.time)) + '</small>' : '') + '</span></button>';
   });
   if (!n) h += '<p class="hint">이 날 안내가 아직 없습니다.</p>';
-  h += '<button class="eadd" data-ei="new">＋ 안내 추가</button><p class="hint">줄을 누르면 고치거나 지울 수 있습니다. 저장하면 시트에 바로 들어갑니다.<br>여기서는 주요 안내 사항만 고칩니다. 출장·녹색·다가오는 일정 등은 시트에서 고쳐 주세요.</p>';
+  h += '<button class="eadd" data-ei="new">＋ 안내 추가</button>';
+  if (d.tripOk) {                                   /* 출장: 이름·시간·장소만 (시트의 출장 칸에 「이름(시간, 장소)」로 들어감) */
+    h += '<h4 class="eh">✈️ 출장</h4>';
+    (d.trips || []).forEach(function(t, i){
+      h += '<button class="ei" data-et="' + i + '"><span class="w">출장</span><span><b>' + esc(t.name || t.text) + '</b>' +
+        ((t.time || t.place) ? '<small>' + esc([t.time, t.place].filter(String).join(', ')) + '</small>' : '') + '</span></button>';
+    });
+    if (!(d.trips || []).length) h += '<p class="hint">이 날 출장이 아직 없습니다.</p>';
+    h += '<button class="eadd" data-et="new">＋ 출장 추가</button>';
+  }
+  h += '<p class="hint">줄을 누르면 고치거나 지울 수 있습니다. 저장하면 시트에 바로 들어갑니다.<br>여기서는 주요 안내 사항' + (d.tripOk ? '과 출장' : '') + '만 고칩니다. 녹색·다가오는 일정 등은 시트에서 고쳐 주세요.</p>';
   edBody(h);
 }
 function edForm(i){
@@ -642,6 +653,59 @@ function edForm(i){
     '<button class="ok" data-ed="save">저장</button></div>';
   edBody(h);
   if (!it) setTimeout(function(){ var t = document.getElementById('eTitle'); if (t) t.focus(); }, 50);
+}
+function edTripForm(i){
+  var d = ED.day, t = (i === 'new') ? null : (d.trips || [])[+i];
+  var h = '<input type="hidden" id="eI" value="trip"><input type="hidden" id="eT" value="' + (t ? i : '') + '">' +
+    '<label class="f">출장 가는 분<input id="tName" placeholder="예) 홍길동" value="' + esc(t ? t.name : '') + '"></label>' +
+    '<div class="row2"><label class="f">시간 <small class="opt">· 모르면 비워 두세요</small><input id="tTime" placeholder="예) 13:00~16:40" value="' + esc(t ? t.time : '') + '"></label>' +
+    '<label class="f">장소<input id="tPlace" placeholder="예) 서울시교육청" value="' + esc(t ? t.place : '') + '"></label></div>' +
+    '<div class="row2"><label class="f">입력하는 사람<input id="eName" placeholder="이름" value="' + esc(lsGet('edName') || '') + '"></label>' +
+    (d.pinOn ? '<label class="f">입력 코드<input id="ePin" inputmode="numeric" value="' + esc(lsGet('edPin') || '') + '"></label>' : '') + '</div>' +
+    '<div id="eMsg"></div><div class="btns"><button data-ed="back">목록</button>' + (t ? '<button class="del" data-ed="tdel">삭제</button>' : '') +
+    '<button class="ok" data-ed="tsave">저장</button></div>';
+  edBody(h);
+  if (!t) setTimeout(function(){ var x = document.getElementById('tName'); if (x) x.focus(); }, 50);
+}
+function edTripSave(action){
+  var d = ED.day, i = edVal('eT'), t = i === '' ? null : (d.trips || [])[+i], msg = document.getElementById('eMsg');
+  var name = edVal('eName').trim(), tn = edVal('tName').trim(), tt = edVal('tTime').trim().replace(/\s+/g,''), tp = edVal('tPlace').trim();
+  if (!name) { msg.innerHTML = edMsg('입력하는 사람 이름을 적어 주세요. 입력기록에 남습니다.', 'bad'); return; }
+  if (action !== 'delete' && !tn) { msg.innerHTML = edMsg('출장 가는 분의 이름을 적어 주세요.', 'bad'); return; }
+  if (action !== 'delete' && /[()]/.test(tn)) { msg.innerHTML = edMsg('이름에는 괄호를 넣지 말아 주세요. 시간과 장소는 아래 칸에 적어 주세요.', 'bad'); return; }
+  if (action !== 'delete' && tt && (!TIME_OK.test(tt) || !timeOrder(tt))) { msg.innerHTML = edMsg('시간은 13:00 또는 13:00~16:40처럼 적어 주세요 (끝은 시작보다 늦게). 모르면 비워 두세요.', 'bad'); return; }
+  lsSet('edName', name); if (d.pinOn) lsSet('edPin', edVal('ePin').trim());
+  var op = { tab: ED.tab, kind: 'trip', action: action === 'delete' ? 'delete' : (t ? 'edit' : 'add'), row: t ? t.row : 0, sig: t ? t.sig : '',
+    tname: tn, ttime: tt, tplace: tp, name: name, pin: edVal('ePin') };
+  var text = tn + ((tt || tp) ? '(' + [tt.replace(/(^|~)(\d):/g, '$10$2:'), tp].filter(String).join(', ') + ')' : '');
+  /* 1) 화면의 출장 줄을 먼저 바꾸고 창을 닫음 */
+  var back = (D && D.date === op.tab && P) ? JSON.stringify(P) : null;
+  if (back) {
+    D.trip = (D.trip || []).slice(); var k = t ? D.trip.indexOf(t.text) : -1;
+    if (op.action === 'delete') { if (k >= 0) D.trip.splice(k, 1); }
+    else if (k >= 0) D.trip[k] = text; else D.trip.push(text);
+    cache[op.tab] = P; render();
+  }
+  document.querySelectorAll('#s4b button').forEach(function(b){ b.disabled = true; });
+  msg.innerHTML = edMsg(action === 'delete' ? '지우는 중…' : '시트에 저장하는 중…');
+  document.getElementById('s4').classList.remove('on');
+  edToast(action === 'delete' ? '시트에서 지우는 중…' : '시트에 저장하는 중…');
+  /* 2) 시트에 저장 → 끝나면 진짜 자료로 다시 확인 */
+  inApi('api=save&op=' + encodeURIComponent(JSON.stringify(op))).then(function(r){
+    if (r.conflict) {
+      if (back) { P = JSON.parse(back); D = P.data; N = P.nav; cache[op.tab] = P; render(); }
+      edToast('저장하지 못했습니다', 'bad'); edList(r, '그사이 다른 분이 이 출장을 고쳤습니다. 새 내용을 불러왔으니 확인한 뒤 다시 고쳐 주세요.'); document.getElementById('s4').classList.add('on'); edRefresh(op.tab); return;
+    }
+    edToast(action === 'delete' ? '지웠습니다' : '저장했습니다', 'good');
+    edList(r); EDC[op.tab] = { d: r, at: Date.now(), fresh: 1 };
+    edRefresh(op.tab);
+  }).catch(function(e){
+    if (back) { P = JSON.parse(back); D = P.data; N = P.nav; cache[op.tab] = P; render(); }
+    edToast('저장하지 못했습니다', 'bad');
+    document.querySelectorAll('#s4b button').forEach(function(b){ b.disabled = false; });
+    msg.innerHTML = edMsg(e.message, 'bad');
+    document.getElementById('s4').classList.add('on');
+  });
 }
 function edVal(id){ var x = document.getElementById(id); return x ? x.value : ''; }
 var TIME_OK = /^([01]?\d|2[0-3]):[0-5]\d(\s*~\s*(([01]?\d|2[0-3]):[0-5]\d)?)?$/;   // 0:00~23:59만
@@ -712,13 +776,16 @@ function edRefresh(tab){
   [0, 2000, 5000].forEach(function(ms){ setTimeout(function(){ FETCHED[tab] = 0; revalidate(tab); }, ms); });
 }
 document.addEventListener('click', function(e){
-  var t = e.target.closest ? e.target.closest('#editBtn,[data-ei],[data-ed]') : null;
+  var t = e.target.closest ? e.target.closest('#editBtn,[data-ei],[data-et],[data-ed]') : null;
   if (!t) return;
   if (t.id === 'editBtn') { e.preventDefault(); openEdit(); return; }
   if (t.hasAttribute('data-ei')) { edForm(t.getAttribute('data-ei')); return; }
+  if (t.hasAttribute('data-et')) { edTripForm(t.getAttribute('data-et')); return; }
   var a = t.getAttribute('data-ed');
   if (a === 'back') edList(ED.day);
   else if (a === 'save') edSave('save');
+  else if (a === 'tsave') edTripSave('save');
+  else if (a === 'tdel') { if (t.classList.contains('sure')) edTripSave('delete'); else { t.classList.add('sure'); t.textContent = '한 번 더 누르면 삭제'; } }
   else if (a === 'del') { if (t.classList.contains('sure')) edSave('delete'); else { t.classList.add('sure'); t.textContent = '한 번 더 누르면 삭제'; } }
 });
 function fresh(p){
